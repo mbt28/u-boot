@@ -54,6 +54,11 @@ config PRE_CON_BUF_ADDR
 	default 0x2f000000 if MACH_SUN9I
 	default 0x4f000000
 
+config SPL_BSS_START_ADDR
+	default 0x81f80000 if MACH_SUNIV
+	default 0x2ff80000 if MACH_SUN9I
+	default 0x4ff80000
+
 config SPL_STACK_R_ADDR
 	default 0x81e00000 if MACH_SUNIV
 	default 0x4fe00000 if MACH_SUN4I
