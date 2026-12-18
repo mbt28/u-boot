@@ -1202,7 +1202,17 @@ static int sunxi_de_probe(struct udevice *dev)
 	if (overscan_y == -1)
 		overscan_y = sunxi_is_composite(sunxi_display->monitor) ? 20 : 0;
 
+	/*
+	 * With VIDEO_COPY, bind reserved two buffers: U-Boot draws into the
+	 * first and video_sync() copies the finished, changed area into the
+	 * second, which the display scans, so it never shows a half-drawn
+	 * frame.
+	 */
 	sunxi_display->fb_size = plat->size;
+	if (IS_ENABLED(CONFIG_VIDEO_COPY)) {
+		sunxi_display->fb_size = plat->size / 2;
+		plat->copy_base = plat->base + sunxi_display->fb_size;
+	}
 	if (mode->xres * mode->yres * VNBYTES(LCD_MAX_LOG2_BPP) >
 	    sunxi_display->fb_size) {
 		printf("%dx%d does not fit the %u byte framebuffer\n",
@@ -1223,11 +1233,16 @@ static int sunxi_de_probe(struct udevice *dev)
 	       sunxi_get_mon_desc(sunxi_display->monitor),
 	       overscan_x, overscan_y);
 
-	sunxi_display->fb_addr = plat->base;
+	if (IS_ENABLED(CONFIG_VIDEO_COPY))
+		sunxi_display->fb_addr = plat->copy_base;
+	else
+		sunxi_display->fb_addr = plat->base;
 	sunxi_engines_init();
 
 #ifdef CONFIG_EFI_LOADER
-	efi_add_memory_map(sunxi_display->fb_addr, sunxi_display->fb_size,
+	/* With VIDEO_COPY this covers both buffers */
+	efi_add_memory_map(plat->base, sunxi_display->fb_addr +
+			   sunxi_display->fb_size - plat->base,
 			   EFI_RESERVED_MEMORY_TYPE);
 #endif
 
@@ -1266,6 +1281,10 @@ static int sunxi_de_bind(struct udevice *dev)
 	else
 		plat->size = LCD_MAX_WIDTH * LCD_MAX_HEIGHT *
 			     VNBYTES(LCD_MAX_LOG2_BPP);
+
+	/* A second buffer of the same size for the display to scan */
+	if (IS_ENABLED(CONFIG_VIDEO_COPY))
+		plat->size *= 2;
 
 	return 0;
 }
