@@ -19,6 +19,7 @@
 #include <init.h>
 #include <log.h>
 #include <mmc.h>
+#include <usb.h>
 #include <axp_pmic.h>
 #include <generic-phy.h>
 #include <phy-sun4i-usb.h>
@@ -698,6 +699,23 @@ int g_dnl_board_usb_cable_connected(void)
 
 	return sun4i_usb_phy_vbus_detect(&phy);
 }
+
+#if !CONFIG_IS_ENABLED(DM_USB_GADGET)
+/*
+ * Without DM_USB_GADGET, ums and fastboot ask the board to bring up the
+ * device controller. Probe the MUSB here so that it registers its gadget;
+ * otherwise only the USB Ethernet gadget, when enabled, probes it.
+ */
+int board_usb_init(int index, enum usb_init_type init)
+{
+	struct udevice *dev;
+
+	if (init != USB_INIT_DEVICE)
+		return 0;
+
+	return uclass_get_device(UCLASS_USB_GADGET_GENERIC, index, &dev);
+}
+#endif
 #endif /* CONFIG_USB_GADGET */
 
 #ifdef CONFIG_SERIAL_TAG
