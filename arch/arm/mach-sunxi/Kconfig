@@ -890,6 +890,14 @@ config SYS_BOARD
 config SYS_SOC
 	default "sunxi"
 
+config UART0_PORT_G
+	bool "UART0 console on PG17/PG18"
+	depends on MACH_SUN8I_R528 && !UART0_PORT_F
+	help
+	  Route the UART0 console to PG17 (TX) and PG18 (RX), function 7,
+	  instead of PE2/PE3. Boards such as the Alientek ATK-DLT113IS
+	  (T113-i) wire their debug USB-serial converter there.
+
 config SUNXI_MINIMUM_DRAM_MB
 	int "minimum DRAM size"
 	default 32 if MACH_SUNIV
