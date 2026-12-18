@@ -1203,6 +1203,14 @@ static int sunxi_de_probe(struct udevice *dev)
 		overscan_y = sunxi_is_composite(sunxi_display->monitor) ? 20 : 0;
 
 	sunxi_display->fb_size = plat->size;
+	if (mode->xres * mode->yres * VNBYTES(LCD_MAX_LOG2_BPP) >
+	    sunxi_display->fb_size) {
+		printf("%dx%d does not fit the %u byte framebuffer\n",
+		       mode->xres, mode->yres, sunxi_display->fb_size);
+		sunxi_display->monitor = sunxi_monitor_none;
+		return -EINVAL;
+	}
+
 	overscan_offset = (overscan_y * mode->xres + overscan_x) * 4;
 	/* We want to keep the fb_base for simplefb page aligned, where as
 	 * the sunxi dma engines will happily accept an unaligned address. */
@@ -1246,7 +1254,18 @@ static int sunxi_de_bind(struct udevice *dev)
 {
 	struct video_uc_plat *plat = dev_get_uclass_plat(dev);
 
-	plat->size = LCD_MAX_WIDTH * LCD_MAX_HEIGHT * VNBYTES(LCD_MAX_LOG2_BPP);
+	if (IS_ENABLED(CONFIG_MACH_SUNIV))
+		/*
+		 * suniv has no HDMI and only 32-64 MiB of DRAM: the generic
+		 * 4K worst case below would reserve half the RAM, pushing
+		 * U-Boot's relocation (and its LMB no-overwrite region) down
+		 * over the space the kernel decompresses into. Cap the
+		 * framebuffer to the largest LCD this family drives.
+		 */
+		plat->size = 1024 * 768 * VNBYTES(LCD_MAX_LOG2_BPP);
+	else
+		plat->size = LCD_MAX_WIDTH * LCD_MAX_HEIGHT *
+			     VNBYTES(LCD_MAX_LOG2_BPP);
 
 	return 0;
 }
