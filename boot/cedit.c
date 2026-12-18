@@ -216,12 +216,22 @@ int cedit_run(struct expo *exp)
 
 	exp->done = false;
 	exp->save = false;
+	exp->redraw = true;
 	do {
 		struct expo_action act;
 
-		ret = expo_render(exp);
-		if (ret)
-			return log_msg_ret("cer", ret);
+		/*
+		 * expo_poll() returns after about 20 ms without a key. Render
+		 * only when a key may have changed the scene: redrawing the
+		 * whole screen on every pass shows as flicker on a display
+		 * that scans the buffer U-Boot draws into.
+		 */
+		if (exp->redraw) {
+			exp->redraw = false;
+			ret = expo_render(exp);
+			if (ret)
+				return log_msg_ret("cer", ret);
+		}
 
 		ret = expo_poll(exp, &act);
 		if (!ret)

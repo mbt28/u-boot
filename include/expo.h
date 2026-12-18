@@ -110,6 +110,8 @@ struct expo_theme {
  * @priv: Private data for the controller
  * @done: Indicates that a cedit session is complete and the user has quit
  * @save: Indicates that cedit data should be saved, rather than discarded
+ * @redraw: Indicates that a key has been sent to the expo since it was last
+ *	rendered by cedit, so the scene may have changed
  * @theme: Information about fonts styles, etc.
  * @scene_head: List of scenes
  * @str_head: list of strings
@@ -128,6 +130,7 @@ struct expo {
 	void *priv;
 	bool done;
 	bool save;
+	bool redraw;
 	struct expo_theme theme;
 	struct list_head scene_head;
 	struct list_head str_head;

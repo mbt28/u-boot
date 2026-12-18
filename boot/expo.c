@@ -255,6 +255,7 @@ int expo_send_key(struct expo *exp, int key)
 		ret = scene_send_key(scn, key, &exp->action);
 		if (ret)
 			return log_msg_ret("key", ret);
+		exp->redraw = true;
 
 		/* arrange it to get any changes */
 		ret = scene_arrange(scn);
