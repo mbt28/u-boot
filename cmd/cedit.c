@@ -62,6 +62,9 @@ static int do_cedit_load(struct cmd_tbl *cmdtp, int flag, int argc,
 		return CMD_RET_FAILURE;
 	}
 
+	/* the previous expo stays loaded after 'cedit run'; drop it here */
+	if (cur_exp)
+		expo_destroy(cur_exp);
 	cur_exp = exp;
 
 	return 0;
@@ -83,6 +86,8 @@ static int do_cedit_cb_load(struct cmd_tbl *cmdtp, int flag, int argc,
 		return CMD_RET_FAILURE;
 	}
 
+	if (cur_exp)
+		expo_destroy(cur_exp);
 	cur_exp = exp;
 
 	return 0;
@@ -287,9 +292,12 @@ static int do_cedit_run(struct cmd_tbl *cmdtp, int flag, int argc,
 		log_err("Failed (err=%dE)\n", ret);
 		return CMD_RET_FAILURE;
 	}
-	expo_destroy(cur_exp);
-	cur_exp = NULL;
 
+	/*
+	 * Keep the expo: the user's choices live in it, and 'cedit write_env'
+	 * (or write_fdt / write_cmos) after a successful run is how they are
+	 * saved. The next 'cedit load' frees it.
+	 */
 	return 0;
 }
 
