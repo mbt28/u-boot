@@ -12,6 +12,7 @@
 
 #include <dm.h>
 #include <cpu.h>
+#include <cpu_func.h>
 #include <env.h>
 #include <env_internal.h>
 #include <fdt_support.h>
@@ -223,14 +224,75 @@ static void stage_blink(int n, int ms)
 #define WDOG_MODE		(WDOG_BASE + 0x18)
 #define WDOG_KEY		(0x16aa << 16)
 
+#ifdef CONFIG_SUNXI_SPL_FEL_BISECT
+/* RTC GP_DATA_REG4..6 survive resets and the BootROM's SD loader; REG0..3
+ * are left alone (REG2 = 0x108 is the boot0 FEL flag). */
+#define BISECT_REQ		((u32 *)0x07090110UL)
+#define BISECT_LAST		((u32 *)0x07090114UL)
+#define BISECT_RUN		((u32 *)0x07090118UL)
+#define BISECT_PREV		((u32 *)0x0709011cUL)	/* previous boot's last */
+
+static void spin(unsigned long n)
+{
+	while (n--)
+		asm volatile("nop");
+}
+
+/* As Gamadril's sd_fel_switcher (d1s-melis-tools): bus clocks back to the
+ * BootROM defaults, USB0 clock and reset on, jump to the BootROM FEL entry. */
+static void __noreturn stage_enter_fel(void)
+{
+	writel(WDOG_KEY, (void *)WDOG_MODE);			/* watchdog off */
+	clrbits_le32((void *)0x02001510, (3 << 24) | (3 << 8) | 3);	/* AHB1 */
+	clrbits_le32((void *)0x02001520, (3 << 24) | (3 << 8) | 3);	/* APB1 */
+	writel(0x0301, (void *)0x02001d00);			/* CPUX AXI */
+	setbits_le32((void *)0x02001a8c, BIT(16));		/* USB0 reset off */
+	spin(240000);
+	setbits_le32((void *)0x02001a8c, BIT(0));		/* USB0 gate on */
+	spin(2400000);
+	/* start.S turned both caches on before board_init_f(); the BootROM's
+	 * FEL code expects them off (its USB DMA buffers go stale otherwise:
+	 * FEL enumerates, then bulk transfers fail). */
+	dcache_disable();			/* writes back, then off */
+	icache_disable();
+	/* The SPL stack sits at 0x48000, inside the SRAM the BootROM's FEL
+	 * code uses for its transfers (around 0x45000): move to SRAM A1 as
+	 * the switcher does, or FEL enumerates but its bulk transfers fail. */
+	asm volatile("li sp, 0x28000\n\tli t0, 0x20\n\tjr t0" ::: "memory");
+	for (;;)
+		;
+}
+#endif
+
 void spl_board_stage(int stage)
 {
 	writel(0xb0070000 | stage, STAGE_CODE);
+#ifdef CONFIG_SUNXI_SPL_FEL_BISECT
+	writel(0xb0070000 | stage, BISECT_LAST);
+	if ((readl(BISECT_RUN) & 0xff) == stage)
+		stage_enter_fel();
+#endif
 }
 
 void spl_board_stage_early(void)
 {
 	stage_bl(1);
+#ifdef CONFIG_SUNXI_SPL_FEL_BISECT
+	{
+		u32 req;
+
+		setbits_le32((void *)0x0701020c, BIT(16) | BIT(0)); /* RTC bus */
+		req = readl(BISECT_REQ);
+		writel(0, BISECT_REQ);			/* one-shot */
+		writel(readl(BISECT_LAST), BISECT_PREV);
+		writel(0xb0070011, BISECT_LAST);
+		if (req >> 16 != 0xb007) {
+			writel(0, BISECT_RUN);
+			stage_enter_fel();		/* no request: FEL */
+		}
+		writel(req, BISECT_RUN);
+	}
+#endif
 	if (readl(STAGE_COUNT) >> 16 != 0xb007)
 		writel(0xb0070000, STAGE_COUNT);
 	writel(readl(STAGE_COUNT) + 1, STAGE_COUNT);
@@ -242,7 +304,14 @@ void spl_board_stage_early(void)
 void spl_board_prepare_for_boot(void)
 {
 	spl_board_stage(0x18);
+#ifdef CONFIG_SUNXI_SPL_FEL_BISECT
+	/* Keep the watchdog running through OpenSBI, U-Boot and the kernel
+	 * (16 s, its maximum; Linux's sunxi_wdt sees it running and keeps it
+	 * fed while booting), so a later hang also lands back in FEL. */
+	writel(WDOG_KEY | (0xb << 4) | 0x1, (void *)WDOG_MODE);
+#else
 	writel(WDOG_KEY, (void *)WDOG_MODE);			/* watchdog off */
+#endif
 	stage_blink(3, 100);
 	stage_bl(1);
 }

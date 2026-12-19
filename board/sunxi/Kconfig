@@ -188,6 +188,24 @@ config SUNXI_SPL_STAGE_BACKLIGHT
 	  if DRAM init fails; three fast blinks and on just before it jumps
 	  to OpenSBI/U-Boot. Pins as on the F133-B head unit.
 
+config SUNXI_SPL_FEL_BISECT
+	bool "SPL stops at a chosen step and enters FEL (debug)"
+	depends on SUNXI_SPL_STAGE_BACKLIGHT
+	help
+	  Debug aid for boards without a UART, driven over USB FEL with xfel.
+	  RTC GP_DATA_REG4 (0x07090110) = 0xb00700NN asks the next boot to
+	  stop at progress step NN (codes as in SUNXI_SPL_STAGE_BACKLIGHT)
+	  and jump into the BootROM's FEL mode; the request is one-shot.
+	  Without a valid request the SPL enters FEL right away, so after
+	  a hang and any reset the board lands in FEL again. The last step
+	  reached is in GP_DATA_REG5 (0x07090114), the request that ran in
+	  GP_DATA_REG6 (0x07090118), the previous boot's last step in
+	  GP_DATA_REG7 (0x0709011c). The watchdog stays armed (16 s) past
+	  the hand-over, so a hang in OpenSBI, U-Boot or Linux also ends up
+	  back in FEL; later boot stages can leave their own codes in
+	  GP_DATA_REG5 (U-Boot: mw.l 0x07090114 ..., Linux: devmem).
+	  "xfel reset" starts the next boot.
+
 choice
 	prompt "SPL Image Type"
 	depends on SPL
