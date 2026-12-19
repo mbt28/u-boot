@@ -7,10 +7,34 @@ config DRAM_SUN20I_D1
 
 if DRAM_SUN20I_D1
 
+# On ARM these two come from arch/arm/mach-sunxi/Kconfig; the RISC-V D1
+# target has none, so the driver fell back to its built-in 792 MHz.
+config DRAM_CLK
+	int "DRAM clock in MHz"
+	depends on RISCV
+	default 792
+	help
+	  dram_clk from the vendor DRAM settings (sys_config.fex [dram_para]).
+	  The D1s/F133 in-package DDR2 runs at 528 MHz.
+
+config DRAM_ZQ
+	int "DRAM ZQ value"
+	depends on RISCV
+	default 8092667
+	help
+	  dram_zq from the vendor DRAM settings.
+
 config DRAM_SUNXI_ODT_EN
 	hex "DRAM ODT EN parameter"
 	help
 	  ODT EN value from vendor DRAM settings.
+
+config DRAM_SUNXI_MR1
+	hex "DRAM MR1 parameter"
+	default 0x42
+	help
+	  MR1 value from vendor DRAM settings. 0x42 suits the DDR3 boards;
+	  the D1s/F133 in-package DDR2 needs its own value (dram_mr1).
 
 config DRAM_SUNXI_TPR0
 	hex "DRAM TPR0 parameter"

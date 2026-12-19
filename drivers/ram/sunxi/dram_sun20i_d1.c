@@ -30,6 +30,7 @@
 #define writel(v, x)   rv_writel(v, (volatile void __iomem *)(u64)(x))
 
 #include <common.h>
+#include <cpu_func.h>
 #ifdef CONFIG_RAM
   #include <dm.h>
   #include <ram.h>
@@ -572,7 +573,7 @@ static void mctl_sys_init(const dram_para_t *para, const dram_config_t *config)
 }
 
 // The main purpose of this routine seems to be to copy an address configuration
-// from the dram_para1 and dram_para2 fields to the PHY configuration registers
+// from the rank_para and dram_para2 fields to the PHY configuration registers
 // (0x3102000, 0x3102004).
 //
 static void mctl_com_init(const dram_para_t *para, const dram_config_t *config)
@@ -610,11 +611,11 @@ static void mctl_com_init(const dram_para_t *para, const dram_config_t *config)
 		val = readl(ptr) & 0xfffff000;
 
 		val |= (config->dram_para2 >> 12) & 0x3; // rank
-		val |= ((config->dram_para1 >> (i + 12)) << 2) & 0x4; // bank - 2
-		val |= (((config->dram_para1 >> (i + 4)) - 1) << 4) & 0xff; // row - 1
+		val |= (config->ranks[i].bank_bits << 2) & 0x4; // bank - 2
+		val |= ((config->ranks[i].row_bits - 1) << 4) & 0xff; // row - 1
 
 		// convert from page size to column addr width - 3
-		switch ((config->dram_para1 >> i) & 0xf) {
+		switch (config->ranks[i].page_size & 0xf) {
 		case 8: val |= 0xa00; break;
 		case 4: val |= 0x900; break;
 		case 2: val |= 0x800; break;
@@ -681,7 +682,7 @@ static void mctl_phy_ac_remapping(const dram_para_t *para,
 	debug("DDR efuse: 0x%x\n", fuse);
 
 	if (para->dram_type == SUNXI_DRAM_TYPE_DDR2) {
-		if (fuse == 15)
+		if (fuse == 10 || fuse == 15)
 			return;
 		cfg = ac_remapping_tables[6];
 	} else {
@@ -1049,7 +1050,7 @@ static int mctl_core_init(const dram_para_t *para, const dram_config_t *config)
  * this is tested.
  * Next the BA2 line is checked. This seems to be placed above the column,
  * BA0-1 and row addresses. Finally, the column address is allocated 13 lines
- * and these are tested. The results are placed in dram_para1 and dram_para2.
+ * and these are tested. The results are placed in rank_para and dram_para2.
  */
 
 static uint32_t get_payload(bool odd, unsigned long int ptr)
@@ -1062,8 +1063,7 @@ static uint32_t get_payload(bool odd, unsigned long int ptr)
 
 static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 {
-	unsigned int rval, i, j, rank, maxrank, offs;
-	unsigned int shft;
+	unsigned int i, j, rank, maxrank, offs;
 	unsigned long ptr, mc_work_mode, chk;
 
 	if (mctl_core_init(para, config) == 0) {
@@ -1100,13 +1100,7 @@ static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 		if (i > 16)
 			i = 16;
 		debug("rank %d row = %d\n", rank, i);
-
-		/* Store rows in para 1 */
-		shft = offs + 4;
-		rval = config->dram_para1;
-		rval &= ~(0xff << shft);
-		rval |= i << shft;
-		config->dram_para1 = rval;
+		config->ranks[rank].row_bits = i;
 
 		if (rank == 1)		/* Set bank mode for rank0 */
 			clrsetbits_le32(0x3102000, 0xffc, 0x6a4);
@@ -1114,9 +1108,10 @@ static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 		/* Set bank mode for current rank */
 		clrsetbits_le32(mc_work_mode, 0xffc, 0x6a4);
 		udelay(1);
+		flush_dcache_all();
 
 		// Test if bit A23 is BA2 or mirror XXX A22?
-		chk = CFG_SYS_SDRAM_BASE + (1U << 22);
+		chk = CFG_SYS_SDRAM_BASE + (1U << 11);
 		ptr = CFG_SYS_SDRAM_BASE;
 		for (i = 0, j = 0; i < 64; i++) {
 			if (readl(chk) != get_payload(i & 1, ptr)) {
@@ -1128,13 +1123,7 @@ static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 		}
 
 		debug("rank %d bank = %d\n", rank, (j + 1) << 2); /* 4 or 8 */
-
-		/* Store banks in para 1 */
-		shft = 12 + offs;
-		rval = config->dram_para1;
-		rval &= ~(0xf << shft);
-		rval |= j << shft;
-		config->dram_para1 = rval;
+		config->ranks[rank].bank_bits = j;
 
 		if (rank == 1)		/* Set page mode for rank0 */
 			clrsetbits_le32(0x3102000, 0xffc, 0xaa0);
@@ -1142,6 +1131,7 @@ static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 		/* Set page mode for current rank */
 		clrsetbits_le32(mc_work_mode, 0xffc, 0xaa0);
 		udelay(1);
+		flush_dcache_all();
 
 		// Scan per address line, until address wraps (i.e. see shadow)
 		for (i = 9; i < 14; i++) {
@@ -1161,13 +1151,7 @@ static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 
 		unsigned int pgsize = (i == 9) ? 0 : (1 << (i - 10));
 		debug("rank %d page size = %d KB\n", rank, pgsize);
-
-		/* Store page size */
-		shft = offs;
-		rval = config->dram_para1;
-		rval &= ~(0xf << shft);
-		rval |= pgsize << shft;
-		config->dram_para1 = rval;
+		config->ranks[rank].page_size = pgsize;
 
 		// Move to next rank
 		rank++;
@@ -1186,8 +1170,9 @@ static int auto_scan_dram_size(const dram_para_t *para, dram_config_t *config)
 	}
 	if (maxrank == 2) {
 		config->dram_para2 &= 0xfffff0ff;
-		/* note: rval is equal to para->dram_para1 here */
-		if ((rval & 0xffff) == (rval >> 16)) {
+		if (config->ranks[0].page_size == config->ranks[1].page_size &&
+		    config->ranks[0].row_bits  == config->ranks[1].row_bits  &&
+		    config->ranks[0].bank_bits == config->ranks[1].bank_bits) {
 			debug("rank1 config same as rank0\n");
 		} else {
 			config->dram_para2 |= BIT(8);
@@ -1208,9 +1193,7 @@ static int auto_scan_dram_rank_width(const dram_para_t *para,
 				     dram_config_t *config)
 {
 	unsigned int s1 = config->dram_tpr13;
-	unsigned int s2 = config->dram_para1;
 
-	config->dram_para1 = 0x00b000b0;
 	config->dram_para2 = (config->dram_para2 & ~0xf) | BIT(12);
 
 	/* set DQS probe mode */
@@ -1225,7 +1208,6 @@ static int auto_scan_dram_rank_width(const dram_para_t *para,
 		return 0;
 
 	config->dram_tpr13 = s1;
-	config->dram_para1 = s2;
 
 	return 1;
 }
@@ -1260,7 +1242,10 @@ static int auto_scan_dram_config(const dram_para_t *para,
 static int init_DRAM(int type, const dram_para_t *para)
 {
 	dram_config_t config = {
-		.dram_para1	= 0x000010d2,
+		.ranks		= {
+			[0] = { .row_bits = 11 },
+			[1] = { .row_bits = 11 },
+		},
 		.dram_para2	= 0,
 		.dram_tpr13	= CONFIG_DRAM_SUNXI_TPR13,
 	};
@@ -1373,23 +1358,24 @@ static int init_DRAM(int type, const dram_para_t *para)
 	return mem_size_mb;
 }
 
+#define PARAMETER_IS_UNUSED 0
 static const dram_para_t para = {
 	.dram_clk	= CONFIG_DRAM_CLK,
 	.dram_type	= CONFIG_SUNXI_DRAM_TYPE,
 	.dram_zq	= CONFIG_DRAM_ZQ,
 	.dram_odt_en	= CONFIG_DRAM_SUNXI_ODT_EN,
-	.dram_mr0	= 0x1c70,
-	.dram_mr1	= 0x42,
-	.dram_mr2	= 0x18,
+	.dram_mr0	= PARAMETER_IS_UNUSED,
+	.dram_mr1	= CONFIG_DRAM_SUNXI_MR1,
+	.dram_mr2	= PARAMETER_IS_UNUSED,
 	.dram_mr3	= 0,
-	.dram_tpr0	= 0x004a2195,
-	.dram_tpr1	= 0x02423190,
-	.dram_tpr2	= 0x0008b061,
-	.dram_tpr3	= 0xb4787896, // unused
+	.dram_tpr0	= PARAMETER_IS_UNUSED,
+	.dram_tpr1	= PARAMETER_IS_UNUSED,
+	.dram_tpr2	= PARAMETER_IS_UNUSED,
+	.dram_tpr3	= PARAMETER_IS_UNUSED,
 	.dram_tpr4	= 0,
 	.dram_tpr5	= 0x48484848,
 	.dram_tpr6	= 0x00000048,
-	.dram_tpr7	= 0x1620121e, // unused
+	.dram_tpr7	= PARAMETER_IS_UNUSED,
 	.dram_tpr8	= 0,
 	.dram_tpr9	= 0, // clock?
 	.dram_tpr10	= 0,
