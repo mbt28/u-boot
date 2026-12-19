@@ -580,6 +580,19 @@ void spl_board_prepare_for_linux(void);
  */
 void spl_board_prepare_for_optee(void *fdt);
 void spl_board_prepare_for_boot(void);
+
+/**
+ * spl_board_stage_early() - first thing board_init_f() does (RISC-V)
+ *
+ * Before the driver model: plain register access only, no delays.
+ */
+void spl_board_stage_early(void);
+
+/**
+ * spl_board_stage() - SPL progress marker for boards without a console
+ * @stage: progress code
+ */
+void spl_board_stage(int stage);
 int spl_board_ubi_load_image(u32 boot_device);
 int spl_board_boot_device(enum boot_device boot_dev_spl);
 

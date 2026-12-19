@@ -177,6 +177,17 @@ config TEXT_BASE
 
 menu "sunxi board options"
 
+config SUNXI_SPL_STAGE_BACKLIGHT
+	bool "Show SPL progress on the LCD backlight (boards without a UART)"
+	depends on RISCV && SPL
+	help
+	  For boards with no serial console: the SPL drives the backlight
+	  enable (PG15) and the backlight PWM pin as a GPIO (PD22) to show how
+	  far it got. On at entry; one blink once the driver model is up;
+	  three slow blinks and off after DRAM init; endless fast blinking
+	  if DRAM init fails; three fast blinks and on just before it jumps
+	  to OpenSBI/U-Boot. Pins as on the F133-B head unit.
+
 choice
 	prompt "SPL Image Type"
 	depends on SPL

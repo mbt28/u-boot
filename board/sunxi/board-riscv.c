@@ -29,6 +29,7 @@
 #include <asm/csr.h>
 #include <asm/global_data.h>
 #include <asm/io.h>
+#include <linux/delay.h>
 
 #ifdef CONFIG_RISCV
 int board_init(void)
@@ -178,6 +179,79 @@ u32 spl_boot_device(void)
 	return sunxi_get_boot_device();
 }
 
+#ifdef CONFIG_SUNXI_SPL_STAGE_BACKLIGHT
+/* No UART on the F133-B: show SPL progress on the backlight. Plain register
+ * writes (D1 PIO: bank stride 0x30, CFG 4 bits/pin, DAT at +0x10) so it
+ * works before the driver model; delays only once the timer is up. */
+#define PIO_BASE		0x02000000UL
+#define PD_CFG2			(PIO_BASE + 3 * 0x30 + 0x08)	/* PD16..23 */
+#define PD_DAT			(PIO_BASE + 3 * 0x30 + 0x10)
+#define PG_CFG1			(PIO_BASE + 6 * 0x30 + 0x04)	/* PG8..15 */
+#define PG_DAT			(PIO_BASE + 6 * 0x30 + 0x10)
+
+static void stage_bl(int on)
+{
+	clrsetbits_le32((void *)PD_CFG2, 0xf << 24, 1 << 24);	/* PD22 out */
+	setbits_le32((void *)PD_DAT, BIT(22));			/* PWM pin high */
+	clrsetbits_le32((void *)PG_CFG1, 0xf << 28, 1 << 28);	/* PG15 out */
+	if (on)
+		setbits_le32((void *)PG_DAT, BIT(15));
+	else
+		clrbits_le32((void *)PG_DAT, BIT(15));
+}
+
+static void stage_blink(int n, int ms)
+{
+	while (n--) {
+		stage_bl(0);
+		mdelay(ms);
+		stage_bl(1);
+		mdelay(ms);
+	}
+}
+
+/*
+ * Breadcrumbs for FEL debugging: the last progress code and a boot counter
+ * in SRAM, which a watchdog reset leaves alone. The watchdog is armed at
+ * entry, so a hang resets the SoC; with the FEL switcher on the SD card the
+ * BootROM then lands in FEL and "xfel read32 0x3ff00" tells how far it got.
+ */
+#define STAGE_CODE		((u32 *)0x0003ff00UL)
+#define STAGE_COUNT		((u32 *)0x0003ff04UL)
+#define WDOG_BASE		0x020500a0UL
+#define WDOG_CFG		(WDOG_BASE + 0x14)
+#define WDOG_MODE		(WDOG_BASE + 0x18)
+#define WDOG_KEY		(0x16aa << 16)
+
+void spl_board_stage(int stage)
+{
+	writel(0xb0070000 | stage, STAGE_CODE);
+}
+
+void spl_board_stage_early(void)
+{
+	stage_bl(1);
+	if (readl(STAGE_COUNT) >> 16 != 0xb007)
+		writel(0xb0070000, STAGE_COUNT);
+	writel(readl(STAGE_COUNT) + 1, STAGE_COUNT);
+	spl_board_stage(0x11);
+	writel(WDOG_KEY | 0x1, (void *)WDOG_CFG);		/* reset the system */
+	writel(WDOG_KEY | (6 << 4) | 0x1, (void *)WDOG_MODE);	/* 6 s, on */
+}
+
+void spl_board_prepare_for_boot(void)
+{
+	spl_board_stage(0x18);
+	writel(WDOG_KEY, (void *)WDOG_MODE);			/* watchdog off */
+	stage_blink(3, 100);
+	stage_bl(1);
+}
+#else
+static inline void stage_bl(int on) {}
+static inline void stage_blink(int n, int ms) {}
+void spl_board_stage(int stage) {}
+#endif
+
 #define CSR_MXSTATUS		0x7c0
 #define CSR_MHCR		0x7c1
 #define CSR_MCOR		0x7c2
@@ -193,12 +267,23 @@ int spl_board_init_f(void)
 		debug("CPU init failed: %d\n", ret);
 	}
 
+	spl_board_stage(0x15);
+	stage_blink(1, 200);		/* driver model and timer are up */
+	spl_board_stage(0x16);
+
 	/* DDR init */
 	ret = uclass_get_device(UCLASS_RAM, 0, &dev);
 	if (ret) {
 		debug("DRAM init failed: %d\n", ret);
+		spl_board_stage(0x1f);
+		if (IS_ENABLED(CONFIG_SUNXI_SPL_STAGE_BACKLIGHT))
+			for (;;)
+				stage_blink(1, 80);
 		return ret;
 	}
+	spl_board_stage(0x17);
+	stage_blink(3, 300);
+	stage_bl(0);			/* DRAM up: off while loading */
 
 	/* Initialize extension CSRs. */
 	printf("mxstatus=0x%08lx mhcr=0x%08lx mcor=0x%08lx mhint=0x%08lx\n",

@@ -19,17 +19,30 @@ __weak int spl_board_init_f(void)
 	return 0;
 }
 
+__weak void spl_board_stage_early(void)
+{
+}
+
+__weak void spl_board_stage(int stage)
+{
+}
+
 __weak void board_init_f(ulong dummy)
 {
 	int ret;
 
+	spl_board_stage_early();
+
 	ret = spl_early_init();
 	if (ret)
 		panic("spl_early_init() failed: %d\n", ret);
+	spl_board_stage(0x12);
 
 	riscv_cpu_setup();
+	spl_board_stage(0x13);
 
 	preloader_console_init();
+	spl_board_stage(0x14);
 
 	ret = spl_board_init_f();
 	if (ret)
