@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * F133-B aftermarket CarPlay head unit (Allwinner F133 = D1s, 64 MiB DDR2).
+ * U-Boot/OpenSBI view only; Linux uses its own DT from the root filesystem.
+ * No UART is wired out: UART3 is the console as on the D1s reference boards,
+ * with no pins muxed (PB6/PB7 have other uses here), so nothing is driven.
+ */
+
+#include <dt-bindings/gpio/gpio.h>
+
+/dts-v1/;
+
+#include "sun20i-d1s.dtsi"
+#include "sun20i-common-regulators.dtsi"
+
+/ {
+	model = "F133-B head unit";
+	/* "allwinner,sun20i-d1": same die; OpenSBI's D1 platform code matches
+	 * only that string. */
+	compatible = "f133b,headunit", "allwinner,sun20i-d1s",
+		     "allwinner,sun20i-d1";
+
+	aliases {
+		mmc0 = &mmc0;
+		serial3 = &uart3;
+	};
+
+	chosen {
+		stdout-path = "serial3:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x4000000>;
+	};
+};
+
+&dcxo {
+	clock-frequency = <24000000>;
+};
+
+&mmc0 {
+	bus-width = <4>;
+	cd-gpios = <&pio 5 6 GPIO_ACTIVE_LOW>; /* PF6 */
+	disable-wp;
+	vmmc-supply = <&reg_vcc_3v3>;
+	vqmmc-supply = <&reg_vcc_3v3>;
+	pinctrl-0 = <&mmc0_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&uart3 {
+	status = "okay";
+};

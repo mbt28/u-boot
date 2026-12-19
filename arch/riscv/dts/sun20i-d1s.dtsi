@@ -63,6 +63,17 @@
 			clock-names = "hosc", "losc";
 		};
 
+		/* M-mode timer and software interrupts. Only OpenSBI uses it
+		 * (fdt_timer_mtimer / fdt_ipi_mswi "thead,c900-clint"); it
+		 * finds the timer here or Linux gets no SBI timer. */
+		clint: timer@14000000 {
+			compatible = "allwinner,sun20i-d1-clint",
+				     "thead,c900-clint";
+			reg = <0x14000000 0xc000>;
+			interrupts-extended = <&cpu0_intc 3>,
+					      <&cpu0_intc 7>;
+		};
+
 		plic: interrupt-controller@10000000 {
 			compatible = "allwinner,sun20i-d1-plic",
 				     "thead,c900-plic";

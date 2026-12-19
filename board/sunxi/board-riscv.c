@@ -16,6 +16,7 @@
 #include <env.h>
 #include <env_internal.h>
 #include <fdt_support.h>
+#include <fdtdec.h>
 #include <generic-phy.h>
 #include <image.h>
 #include <init.h>
@@ -370,6 +371,36 @@ int spl_board_init_f(void)
 }
 
 #ifdef CONFIG_SPL_BUILD
+/*
+ * OpenSBI writes its banner to the DT's stdout UART without touching
+ * clocks: an ungated bus clock, or it hangs on the first register access.
+ * The SPL itself only set up its own console UART, so turn on the bus
+ * clock and release the reset of the stdout-path UART here.
+ */
+static void sunxi_stdout_uart_clock_on(const void *blob)
+{
+	const char *path;
+	int node, len;
+	fdt_addr_t base;
+	unsigned int idx;
+
+	node = fdt_path_offset(blob, "/chosen");
+	if (node < 0)
+		return;
+	path = fdt_getprop(blob, node, "stdout-path", &len);
+	if (!path)
+		return;
+	len = strchrnul(path, ':') - path;
+	node = fdt_path_offset_namelen(blob, path, len);
+	if (node < 0)
+		return;
+	base = fdtdec_get_addr(blob, node, "reg");
+	if (base < 0x02500000 || base >= 0x02500000 + 6 * 0x400)
+		return;
+	idx = (base - 0x02500000) / 0x400;
+	setbits_le32((void *)0x0200190c, BIT(idx) | BIT(16 + idx));
+}
+
 void spl_perform_fixups(struct spl_image_info *spl_image)
 {
 	struct ram_info info;
@@ -387,6 +418,8 @@ void spl_perform_fixups(struct spl_image_info *spl_image)
 	ret = fdt_fixup_memory(spl_image->fdt_addr, info.base, info.size);
 	if (ret)
 		panic("Failed to update DTB");
+
+	sunxi_stdout_uart_clock_on(spl_image->fdt_addr);
 }
 #endif
 #endif
