@@ -196,8 +196,10 @@ config SUNXI_SPL_FEL_BISECT
 	  RTC GP_DATA_REG4 (0x07090110) = 0xb00700NN asks the next boot to
 	  stop at progress step NN (codes as in SUNXI_SPL_STAGE_BACKLIGHT)
 	  and jump into the BootROM's FEL mode; the request is one-shot.
-	  Without a valid request the SPL enters FEL right away, so after
-	  a hang and any reset the board lands in FEL again. The last step
+	  Without a request it boots, unless the previous boot hung: a
+	  reset (the registers survive it, a power cut clears them) after a
+	  boot that never reached user space (code 0x30) lands in FEL, so
+	  a hang anywhere ends up in FEL with its codes. The last step
 	  reached is in GP_DATA_REG5 (0x07090114), the request that ran in
 	  GP_DATA_REG6 (0x07090118), the previous boot's last step in
 	  GP_DATA_REG7 (0x0709011c). The watchdog stays armed (16 s) past

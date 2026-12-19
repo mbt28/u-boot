@@ -280,16 +280,26 @@ void spl_board_stage_early(void)
 	stage_bl(1);
 #ifdef CONFIG_SUNXI_SPL_FEL_BISECT
 	{
-		u32 req;
+		u32 req, prev;
 
 		setbits_le32((void *)0x0701020c, BIT(16) | BIT(0)); /* RTC bus */
 		req = readl(BISECT_REQ);
 		writel(0, BISECT_REQ);			/* one-shot */
-		writel(readl(BISECT_LAST), BISECT_PREV);
+		prev = readl(BISECT_LAST);
+		writel(prev, BISECT_PREV);
 		writel(0xb0070011, BISECT_LAST);
 		if (req >> 16 != 0xb007) {
-			writel(0, BISECT_RUN);
-			stage_enter_fel();		/* no request: FEL */
+			/*
+			 * No request: boot. The RTC registers are 0 after a power
+			 * cut, so a code left by the last boot means this is a
+			 * reset (watchdog, reboot); if that boot never reached
+			 * user space (0x30) it hung, and FEL keeps its codes.
+			 */
+			if (prev >> 16 == 0xb007 && (prev & 0xff) < 0x30) {
+				writel(0, BISECT_RUN);
+				stage_enter_fel();
+			}
+			req = 0xb00700ff;		/* no stop */
 		}
 		writel(req, BISECT_RUN);
 	}
