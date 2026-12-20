@@ -65,3 +65,4 @@ head-y := arch/riscv/cpu/start.o
 libs-y += arch/riscv/cpu/
 libs-y += arch/riscv/cpu/$(CPU)/
 libs-y += arch/riscv/lib/
+libs-$(CONFIG_BOARD_SUNXI) += arch/arm/mach-sunxi/

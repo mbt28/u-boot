@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-2.0+
+
+#include "binman.dtsi"
+
+/ {
+	aliases {
+		mmc0 = &mmc0;
+#if CONFIG_MMC_SUNXI_SLOT_EXTRA == 2
+		mmc1 = &mmc2;
+#endif
+	};
+
+	soc {
+		/*
+		 * OpenSBI gets this DT from the SPL and finds its M-mode timer
+		 * and IPIs through the CLINT.
+		 */
+		clint: timer@14000000 {
+			compatible = "allwinner,sun20i-d1-clint",
+				     "thead,c900-clint";
+			reg = <0x14000000 0xc000>;
+			interrupts-extended = <&cpu0_intc 3>,
+					      <&cpu0_intc 7>;
+		};
+	};
+};
+
+/*
+ * OpenSBI's UART driver needs the input clock rate, and the UARTs run from
+ * APB1, which is the 24 MHz oscillator.
+ */
+&uart0 {
+	clock-frequency = <24000000>;
+};
+
+&uart1 {
+	clock-frequency = <24000000>;
+};
+
+&uart2 {
+	clock-frequency = <24000000>;
+};
+
+&uart3 {
+	clock-frequency = <24000000>;
+};
+
+&uart4 {
+	clock-frequency = <24000000>;
+};
+
+&uart5 {
+	clock-frequency = <24000000>;
+};
+
+&binman {
+	u-boot-sunxi-with-spl {
+		filename = "u-boot-sunxi-with-spl.bin";
+		pad-byte = <0xff>;
+
+		blob@0 {
+			/*
+			 * This value matches SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR
+			 * and SYS_SPI_U_BOOT_OFFS if those are defined.
+			 */
+			min-size = <0x8000>;
+			filename = "spl/sunxi-spl.bin";
+		};
+
+		blob@1 {
+			filename = "u-boot.itb";
+		};
+	};
+};

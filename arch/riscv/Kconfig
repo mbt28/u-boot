@@ -60,6 +60,19 @@ config TARGET_STARFIVE_VISIONFIVE2
 	bool "Support StarFive VisionFive2 Board"
 	select BOARD_LATE_INIT
 
+config TARGET_SUN20I_D1
+	bool "Support Allwinner D1/D1s/F133 boards"
+	select ALLWINNER_SUN20I
+	select BOARD_SUNXI
+	select DRAM_SUN20I_D1
+	select SPECIFY_CONSOLE_INDEX if SERIAL
+	select SPL_STACK_R if SPL
+	select SPL_SYS_MALLOC_SIMPLE if SPL
+	select SPL_USE_TINY_PRINTF if SPL
+	select SUNXI_GEN_NCAT2
+	select SUNXI_NEW_PINCTRL
+	imply MMC
+
 config TARGET_TH1520_LPI4A
 	bool "Support Sipeed's TH1520 Lichee PI 4A Board"
 	select SYS_CACHE_SHIFT_6
