@@ -32,7 +32,7 @@ DECLARE_GLOBAL_DATA_PTR;
 #if !CONFIG_IS_ENABLED(DM_I2C)
 #if (defined(CONFIG_ARCH_KIRKWOOD) || defined(CONFIG_ARCH_MVEBU))
 #include <asm/arch/soc.h>
-#elif defined(CONFIG_ARCH_SUNXI)
+#elif defined(CONFIG_BOARD_SUNXI)
 #include <asm/arch/i2c.h>
 #else
 #error Driver mvtwsi not supported by SoC or board
@@ -43,7 +43,7 @@ DECLARE_GLOBAL_DATA_PTR;
  * On SUNXI, we get CFG_SYS_TCLK from this include, so we want to
  * always have it.
  */
-#if CONFIG_IS_ENABLED(DM_I2C) && defined(CONFIG_ARCH_SUNXI)
+#if CONFIG_IS_ENABLED(DM_I2C) && defined(CONFIG_BOARD_SUNXI)
 #include <asm/arch/i2c.h>
 #endif
 
@@ -51,7 +51,7 @@ DECLARE_GLOBAL_DATA_PTR;
  * TWSI register structure
  */
 
-#ifdef CONFIG_ARCH_SUNXI
+#ifdef CONFIG_BOARD_SUNXI
 
 struct  mvtwsi_registers {
 	u32 slave_address;
@@ -427,7 +427,7 @@ static int twsi_stop(struct mvtwsi_registers *twsi, uint tick)
  */
 static uint twsi_calc_freq(const int n, const int m)
 {
-#ifdef CONFIG_ARCH_SUNXI
+#ifdef CONFIG_BOARD_SUNXI
 	return CFG_SYS_TCLK / (10 * (m + 1) * (1 << n));
 #else
 	return CFG_SYS_TCLK / (10 * (m + 1) * (2 << n));

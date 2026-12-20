@@ -1636,7 +1636,7 @@ config CMD_NAND
 if CMD_NAND
 config CMD_NAND_TRIMFFS
 	bool "nand write.trimffs"
-	default y if ARCH_SUNXI
+	default y if BOARD_SUNXI
 	help
 	  Allows one to skip empty pages when flashing something on a NAND.
 

@@ -189,7 +189,7 @@
 #define MUSB_HUBADDR_MULTI_TT		0x80
 
 /* SUNXI has different reg addresses, but identical r/w functions */
-#ifndef CONFIG_ARCH_SUNXI
+#ifndef CONFIG_BOARD_SUNXI
 
 /*
  * Common USB registers
@@ -293,7 +293,7 @@
 #define MUSB_BUSCTL_OFFSET(_epnum, _offset) \
 	(0x80 + (8*(_epnum)) + (_offset))
 
-#else /* CONFIG_ARCH_SUNXI */
+#else /* CONFIG_BOARD_SUNXI */
 
 /*
  * Common USB registers
@@ -370,7 +370,7 @@
 /* Endpoint is selected with MUSB_INDEX. */
 #define MUSB_BUSCTL_OFFSET(_epnum, _offset) (_offset)
 
-#endif /* CONFIG_ARCH_SUNXI */
+#endif /* CONFIG_BOARD_SUNXI */
 
 static inline void musb_write_txfifosz(void __iomem *mbase, u8 c_size)
 {
@@ -394,7 +394,7 @@ static inline void  musb_write_rxfifoadd(void __iomem *mbase, u16 c_off)
 
 static inline void musb_write_ulpi_buscontrol(void __iomem *mbase, u8 val)
 {
-#ifndef CONFIG_ARCH_SUNXI /* No ulpi on sunxi */
+#ifndef CONFIG_BOARD_SUNXI /* No ulpi on sunxi */
 	musb_writeb(mbase, MUSB_ULPI_BUSCONTROL, val);
 #endif
 }
@@ -421,7 +421,7 @@ static inline u16  musb_read_rxfifoadd(void __iomem *mbase)
 
 static inline u8 musb_read_ulpi_buscontrol(void __iomem *mbase)
 {
-#ifdef CONFIG_ARCH_SUNXI /* No ulpi on sunxi */
+#ifdef CONFIG_BOARD_SUNXI /* No ulpi on sunxi */
 	return 0;
 #else
 	return musb_readb(mbase, MUSB_ULPI_BUSCONTROL);
@@ -441,7 +441,7 @@ static inline u8 musb_read_configdata(void __iomem *mbase)
 
 static inline u16 musb_read_hwvers(void __iomem *mbase)
 {
-#ifdef CONFIG_ARCH_SUNXI
+#ifdef CONFIG_BOARD_SUNXI
 	return 0; /* Unknown version */
 #else
 	return musb_readw(mbase, MUSB_HWVERS);

@@ -814,7 +814,7 @@ config SYS_NS16550_SERIAL
 config SPL_SYS_NS16550_SERIAL
 	bool "NS16550 UART or compatible legacy driver in SPL"
 	depends on SPL && !SPL_DM_SERIAL
-	default y if SYS_NS16550_SERIAL || ARCH_SUNXI || ARCH_OMAP2PLUS
+	default y if SYS_NS16550_SERIAL || BOARD_SUNXI || ARCH_OMAP2PLUS
 	select SYS_NS16550
 
 config TPL_SYS_NS16550_SERIAL
@@ -872,7 +872,7 @@ config SYS_NS16550_REG_SIZE
 	int "ns16550 register width and endianness"
 	depends on SYS_NS16550_SERIAL || SPL_SYS_NS16550_SERIAL
 	range -4 4
-	default -4 if ARCH_OMAP2PLUS || ARCH_SUNXI
+	default -4 if ARCH_OMAP2PLUS || BOARD_SUNXI
 	default 1
 	help
 	  Indicates register width and also endianness. If positive, big-endian

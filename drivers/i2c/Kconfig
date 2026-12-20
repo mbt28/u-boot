@@ -695,7 +695,7 @@ config SYS_I2C_STM32F7
 
 config SYS_I2C_SUN6I_P2WI
 	bool "Allwinner sun6i P2WI controller"
-	depends on ARCH_SUNXI
+	depends on BOARD_SUNXI
 	help
 	  Support for the P2WI (Push/Pull 2 Wire Interface) controller embedded
 	  in the Allwinner A31 and A31s SOCs. This interface is used to connect
@@ -703,7 +703,7 @@ config SYS_I2C_SUN6I_P2WI
 
 config SYS_I2C_SUN8I_RSB
 	bool "Allwinner sun8i Reduced Serial Bus controller"
-	depends on ARCH_SUNXI
+	depends on BOARD_SUNXI
 	help
 	  Support for Allwinner's Reduced Serial Bus (RSB) controller. This
 	  controller is responsible for communicating with various RSB based
@@ -753,7 +753,7 @@ config SYS_I2C_MV
 
 config SYS_I2C_MVTWSI
 	bool "Marvell I2C driver"
-	depends on ARCH_KIRKWOOD || ARCH_MVEBU || ARCH_SUNXI
+	depends on ARCH_KIRKWOOD || ARCH_MVEBU || BOARD_SUNXI
 	help
 	  Support for Marvell I2C controllers as used on the orion5x and
 	  kirkwood SoC families.

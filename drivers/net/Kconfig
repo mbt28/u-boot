@@ -302,7 +302,7 @@ config DWC_ETH_QOS_STM32
 
 config DWC_ETH_QOS_SUNXI
 	bool "Synopsys DWC Ethernet QOS device support for Allwinner SoCs"
-	depends on DWC_ETH_QOS && ARCH_SUNXI
+	depends on DWC_ETH_QOS && BOARD_SUNXI
 	select REGMAP
 	select SUNXI_SYSCON
 	help
@@ -767,7 +767,7 @@ config SUN7I_GMAC_FORCE_TXERR
 
 config SUN4I_EMAC
 	bool "Allwinner Sun4i Ethernet MAC support"
-	depends on ARCH_SUNXI
+	depends on BOARD_SUNXI
 	select PHYLIB
 	help
 	  This driver supports the Allwinner based SUN4I Ethernet MAC.

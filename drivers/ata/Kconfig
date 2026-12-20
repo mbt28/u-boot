@@ -95,7 +95,7 @@ config AHCI_GENERIC
 
 config SUNXI_AHCI
 	bool "Enable Allwinner SATA driver support"
-	default y if ARCH_SUNXI
+	default y if BOARD_SUNXI
 	help
 	  Enable this driver to support the SATA controllers found in the
 	  Allwinner A10, A20 and R40 SoCs.
