@@ -8,6 +8,7 @@
 #include <cpu_func.h>
 #include <dm.h>
 #include <dm/lists.h>
+#include <dm/root.h>
 #include <event.h>
 #include <hang.h>
 #include <init.h>
@@ -709,8 +710,8 @@ EVENT_SPY_SIMPLE(EVT_DM_POST_INIT_F, riscv_cpu_setup);
 
 int arch_early_init_r(void)
 {
-	if (IS_ENABLED(CONFIG_SYSRESET_SBI))
-		device_bind_driver(gd->dm_root, "sbi-sysreset",
+	if (CONFIG_IS_ENABLED(SYSRESET_SBI))
+		device_bind_driver(dm_root(), "sbi-sysreset",
 				   "sbi-sysreset", NULL);
 
 	return 0;
