@@ -43,31 +43,31 @@ static inline void sync(void)
 #define __iormb()	rmb()
 #define __iowmb()	wmb()
 
-static inline void writeb(u8 val, volatile void __iomem *addr)
+static inline void __writeb(u8 val, volatile void __iomem *addr)
 {
 	__iowmb();
 	__arch_putb(val, addr);
 }
 
-static inline void writew(u16 val, volatile void __iomem *addr)
+static inline void __writew(u16 val, volatile void __iomem *addr)
 {
 	__iowmb();
 	__arch_putw(val, addr);
 }
 
-static inline void writel(u32 val, volatile void __iomem *addr)
+static inline void __writel(u32 val, volatile void __iomem *addr)
 {
 	__iowmb();
 	__arch_putl(val, addr);
 }
 
-static inline void writeq(u64 val, volatile void __iomem *addr)
+static inline void __writeq(u64 val, volatile void __iomem *addr)
 {
 	__iowmb();
 	__arch_putq(val, addr);
 }
 
-static inline u8 readb(const volatile void __iomem *addr)
+static inline u8 __readb(const volatile void __iomem *addr)
 {
 	u8	val;
 
@@ -76,7 +76,7 @@ static inline u8 readb(const volatile void __iomem *addr)
 	return val;
 }
 
-static inline u16 readw(const volatile void __iomem *addr)
+static inline u16 __readw(const volatile void __iomem *addr)
 {
 	u16	val;
 
@@ -85,7 +85,7 @@ static inline u16 readw(const volatile void __iomem *addr)
 	return val;
 }
 
-static inline u32 readl(const volatile void __iomem *addr)
+static inline u32 __readl(const volatile void __iomem *addr)
 {
 	u32	val;
 
@@ -94,7 +94,7 @@ static inline u32 readl(const volatile void __iomem *addr)
 	return val;
 }
 
-static inline u64 readq(const volatile void __iomem *addr)
+static inline u64 __readq(const volatile void __iomem *addr)
 {
 	u64	val;
 
@@ -102,6 +102,20 @@ static inline u64 readq(const volatile void __iomem *addr)
 	__iormb();
 	return val;
 }
+
+/*
+ * As on Arm, accept an integer address as well as a pointer: drivers shared
+ * with Arm SoCs (Allwinner D1 and R528/T113, for instance) pass register
+ * addresses as plain integers.
+ */
+#define writeb(v, a)	__writeb((v), (volatile void __iomem *)(a))
+#define writew(v, a)	__writew((v), (volatile void __iomem *)(a))
+#define writel(v, a)	__writel((v), (volatile void __iomem *)(a))
+#define writeq(v, a)	__writeq((v), (volatile void __iomem *)(a))
+#define readb(a)	__readb((const volatile void __iomem *)(a))
+#define readw(a)	__readw((const volatile void __iomem *)(a))
+#define readl(a)	__readl((const volatile void __iomem *)(a))
+#define readq(a)	__readq((const volatile void __iomem *)(a))
 
 /*
  * The compiler seems to be incapable of optimising constants
