@@ -39,6 +39,15 @@ secondary_harts_relocation_error:
 .section .text
 .globl _start
 _start:
+#if defined(CONFIG_XPL_BUILD) && CONFIG_IS_ENABLED(RISCV_MMODE)
+	/*
+	 * Let the SoC code save the state of a boot ROM it may return to,
+	 * before anything is clobbered.
+	 */
+	j	save_boot_params
+.globl save_boot_params_ret
+save_boot_params_ret:
+#endif
 #if CONFIG_IS_ENABLED(RISCV_MMODE)
 	csrr	a0, CSR_MHARTID
 #endif
@@ -463,3 +472,9 @@ secondary_hart_loop:
 #endif
 
 	j	secondary_hart_loop
+
+#if defined(CONFIG_XPL_BUILD) && CONFIG_IS_ENABLED(RISCV_MMODE)
+.weak save_boot_params
+save_boot_params:
+	j	save_boot_params_ret
+#endif
