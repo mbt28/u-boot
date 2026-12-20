@@ -191,6 +191,22 @@ static void clock_h6_set_cpu_pll(unsigned int n_factor)
 	writel(val, ccm + CCU_H6_CPU_AXI_CFG);
 }
 
+/* The D1 RISC-V core takes its clock from its own mux, not from CPU_AXI. */
+static void clock_d1_set_cpu_pll(unsigned int n_factor)
+{
+	void *const ccm = (void *)SUNXI_CCM_BASE;
+
+	/* Switch CPU clock source to 24MHz HOSC while changing the PLL */
+	clrsetbits_le32(ccm + CCU_D1_RISCV_CFG, CCM_RISCV_MUX_MASK,
+			CCM_RISCV_MUX_OSC24M);
+
+	clock_set_pll(ccm + CCU_H6_PLL1_CFG, n_factor);
+
+	/* Switch CPU clock source to the CPU PLL */
+	clrsetbits_le32(ccm + CCU_D1_RISCV_CFG, CCM_RISCV_MUX_MASK,
+			CCM_RISCV_MUX_PLL_CPUX);
+}
+
 void clock_set_pll1(unsigned int clk)
 {
 	/* Do not support clocks < 288MHz as they need factor P */
@@ -201,6 +217,8 @@ void clock_set_pll1(unsigned int clk)
 
 	if (IS_ENABLED(CONFIG_MACH_SUN55I_A523))
 		clock_a523_set_cpu_plls(clk);
+	else if (IS_ENABLED(CONFIG_TARGET_SUN20I_D1))
+		clock_d1_set_cpu_pll(clk);
 	else
 		clock_h6_set_cpu_pll(clk);
 }

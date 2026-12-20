@@ -111,7 +111,7 @@
 static void spi0_pinmux_setup(unsigned int pin_function)
 {
 	const u16 spi0_pc_pins[4] = {
-#if IS_ENABLED(CONFIG_MACH_SUN8I_R528)
+#if IS_ENABLED(CONFIG_MACH_SUN8I_R528) || IS_ENABLED(CONFIG_TARGET_SUN20I_D1)
 		SUNXI_GPC(2), SUNXI_GPC(3), SUNXI_GPC(4), SUNXI_GPC(5)
 #elif IS_ENABLED(CONFIG_MACH_SUN55I_A523)
 		SUNXI_GPC(2), SUNXI_GPC(3), SUNXI_GPC(4), SUNXI_GPC(12)
@@ -256,7 +256,8 @@ static void spi0_init(void)
 	    IS_ENABLED(CONFIG_MACH_SUN55I_A523))
 		pin_function = SUN50I_GPC_SPI0;
 	else if (IS_ENABLED(CONFIG_MACH_SUNIV) ||
-		 IS_ENABLED(CONFIG_MACH_SUN8I_R528))
+		 IS_ENABLED(CONFIG_MACH_SUN8I_R528) ||
+		 IS_ENABLED(CONFIG_TARGET_SUN20I_D1))
 		pin_function = SUNIV_GPC_SPI0;
 
 	spi0_pinmux_setup(pin_function);

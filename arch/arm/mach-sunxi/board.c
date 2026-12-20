@@ -29,6 +29,19 @@
 
 #include <linux/compiler.h>
 
+#ifdef CONFIG_RISCV
+/* Saved by save_boot_params in arch/riscv/cpu/sun20i/fel_utils.S */
+struct fel_stash {
+	unsigned long sp;
+	unsigned long lr;
+	unsigned long gp;
+	unsigned long tp;
+	unsigned long mstatus;
+	unsigned long mie;
+	unsigned long mtvec;
+	unsigned long mhcr;
+};
+#else
 struct fel_stash {
 	uint32_t sp;
 	uint32_t lr;
@@ -39,6 +52,7 @@ struct fel_stash {
 	uint32_t icc_pmr;
 	uint32_t icc_igrpen1;
 };
+#endif
 
 struct fel_stash fel_stash __section(".data");
 
@@ -161,6 +175,10 @@ static int gpio_init(void)
 	sunxi_gpio_set_cfgpin(SUNXI_GPE(2), 6);
 	sunxi_gpio_set_cfgpin(SUNXI_GPE(3), 6);
 	sunxi_gpio_set_pull(SUNXI_GPE(3), SUNXI_GPIO_PULL_UP);
+#elif CONFIG_CONS_INDEX == 1 && defined(CONFIG_TARGET_SUN20I_D1)
+	sunxi_gpio_set_cfgpin(SUNXI_GPB(8), 6);
+	sunxi_gpio_set_cfgpin(SUNXI_GPB(9), 6);
+	sunxi_gpio_set_pull(SUNXI_GPB(9), SUNXI_GPIO_PULL_UP);
 #elif CONFIG_CONS_INDEX == 2 && defined(CONFIG_MACH_SUNIV)
 	sunxi_gpio_set_cfgpin(SUNXI_GPA(2), SUNIV_GPE_UART0);
 	sunxi_gpio_set_cfgpin(SUNXI_GPA(3), SUNIV_GPE_UART0);
@@ -177,7 +195,8 @@ static int gpio_init(void)
 	sunxi_gpio_set_cfgpin(SUNXI_GPB(0), SUN8I_GPB_UART2);
 	sunxi_gpio_set_cfgpin(SUNXI_GPB(1), SUN8I_GPB_UART2);
 	sunxi_gpio_set_pull(SUNXI_GPB(1), SUNXI_GPIO_PULL_UP);
-#elif CONFIG_CONS_INDEX == 4 && defined(CONFIG_MACH_SUN8I_R528)
+#elif CONFIG_CONS_INDEX == 4 && (defined(CONFIG_MACH_SUN8I_R528) || \
+				 defined(CONFIG_TARGET_SUN20I_D1))
 	sunxi_gpio_set_cfgpin(SUNXI_GPB(6), 7);
 	sunxi_gpio_set_cfgpin(SUNXI_GPB(7), 7);
 	sunxi_gpio_set_pull(SUNXI_GPB(7), SUNXI_GPIO_PULL_UP);
@@ -215,7 +234,8 @@ static int gpio_init(void)
 static int spl_board_load_image(struct spl_image_info *spl_image,
 				struct spl_boot_device *bootdev)
 {
-	debug("Returning to FEL sp=%x, lr=%x\n", fel_stash.sp, fel_stash.lr);
+	debug("Returning to FEL sp=%lx, lr=%lx\n", (ulong)fel_stash.sp,
+	      (ulong)fel_stash.lr);
 	return_to_fel(fel_stash.sp, fel_stash.lr);
 
 	return 0;

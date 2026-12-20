@@ -468,7 +468,7 @@ static void mmc_pinmux_setup(int sdc)
 			sunxi_gpio_set_pull(pin, SUNXI_GPIO_PULL_UP);
 			sunxi_gpio_set_drv(pin, 2);
 		}
-#elif defined(CONFIG_MACH_SUN8I_R528)
+#elif defined(CONFIG_MACH_SUN8I_R528) || defined(CONFIG_TARGET_SUN20I_D1)
                 /* SDC2: PC2-PC7 */
                 for (pin = SUNXI_GPC(2); pin <= SUNXI_GPC(7); pin++) {
                         sunxi_gpio_set_cfgpin(pin, SUNXI_GPC_SDC2);
