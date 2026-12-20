@@ -8,7 +8,6 @@
 #include <config.h>
 #include <time.h>
 #include <vsprintf.h>
-#include <asm/barriers.h>
 #include <asm/io.h>
 #include <asm/arch/dram.h>
 
@@ -44,7 +43,7 @@ bool mctl_mem_matches_base(u32 offset, ulong base)
 	/* Try to write different values to RAM at two addresses */
 	writel(0, base);
 	writel(0xaa55aa55, base + offset);
-	dsb();
+	mb();
 	/* Check if the same value is actually observed when reading back */
 	ret = readl(base) == readl(base + offset);
 

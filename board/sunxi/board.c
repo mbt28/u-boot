@@ -35,7 +35,7 @@
 #include <linux/delay.h>
 #include <linux/printk.h>
 #include <linux/types.h>
-#ifndef CONFIG_ARM64
+#if defined(CONFIG_ARM) && !defined(CONFIG_ARM64)
 #include <asm/armv7.h>
 #endif
 #include <asm/gpio.h>
@@ -49,7 +49,9 @@
 #include <net.h>
 #include <spl.h>
 #include <sy8106a.h>
+#ifdef CONFIG_SERIAL_TAG
 #include <asm/setup.h>
+#endif
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -196,7 +198,7 @@ int board_init(void)
 
 	gd->bd->bi_boot_params = (PHYS_SDRAM_0 + 0x100);
 
-#if !defined(CONFIG_ARM64) && !defined(CONFIG_MACH_SUNIV)
+#if defined(CONFIG_ARM) && !defined(CONFIG_ARM64) && !defined(CONFIG_MACH_SUNIV)
 	asm volatile("mrc p15, 0, %0, c0, c1, 1" : "=r"(id_pfr1));
 	debug("id_pfr1: 0x%08x\n", id_pfr1);
 	/* Generic Timer Extension available? */
