@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * F133-B aftermarket CarPlay head unit (Allwinner F133 = D1s, 64 MiB DDR2).
+ *
+ * This is only what OpenSBI and U-Boot need; Linux gets its own DT from the
+ * root filesystem. The SPI NOR with the factory firmware is left out on
+ * purpose.
+ *
+ * There is no serial port on the board. UART3 is named as the console, since
+ * OpenSBI and U-Boot want one, but no pins are muxed for it: PB6 is the USB ID
+ * pin here.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+#include <riscv/allwinner/sun20i-d1s.dtsi>
+#include <riscv/allwinner/sun20i-common-regulators.dtsi>
+
+/ {
+	model = "F133-B CarPlay head unit (PC23XX 10.26in)";
+	/* OpenSBI's D1 platform code only matches "allwinner,sun20i-d1". */
+	compatible = "f133b,headunit", "allwinner,sun20i-d1s",
+		     "allwinner,sun20i-d1";
+
+	aliases {
+		serial3 = &uart3;
+	};
+
+	chosen {
+		stdout-path = "serial3:115200n8";
+	};
+
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x4000000>;
+	};
+};
+
+&dcxo {
+	clock-frequency = <24000000>;
+};
+
+&mmc0 {
+	bus-width = <4>;
+	cd-gpios = <&pio 5 6 GPIO_ACTIVE_LOW>; /* PF6 */
+	disable-wp;
+	vmmc-supply = <&reg_vcc_3v3>;
+	vqmmc-supply = <&reg_vcc_3v3>;
+	pinctrl-0 = <&mmc0_pins>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&uart3 {
+	status = "okay";
+};
