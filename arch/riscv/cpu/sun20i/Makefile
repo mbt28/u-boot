@@ -3,6 +3,7 @@
 obj-y += cache.o
 obj-y += cpu.o
 ifeq ($(CONFIG_XPL_BUILD),y)
+obj-$(CONFIG_SPL_SUN20I_FEL_REQUEST) += fel_request.o
 obj-y += fel_utils.o
 obj-y += spl.o
 endif

@@ -15,3 +15,13 @@ config ALLWINNER_SUN20I
 	help
 	  The Allwinner sun20i family of RISC-V SoCs (D1, D1s, F133), built
 	  around a single T-Head C906 core.
+
+config SPL_SUN20I_FEL_REQUEST
+	bool "SPL enters the boot ROM's FEL mode on request"
+	depends on ALLWINNER_SUN20I && SPL
+	help
+	  Before it sets anything up, the SPL looks for the word 0x5aa5a55a in
+	  the RTC's general purpose register 2 (0x07090108), clears it and
+	  enters the boot ROM's USB mode. This is for boards without a FEL
+	  button. The register keeps its value over a reset, not over a power
+	  cut.

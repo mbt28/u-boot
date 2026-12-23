@@ -491,6 +491,9 @@ u32 spl_mmc_boot_mode(struct mmc *mmc, const u32 boot_device)
 
 void board_init_f(ulong dummy)
 {
+#ifdef CONFIG_SPL_SUN20I_FEL_REQUEST
+	sun20i_fel_request();
+#endif
 	sunxi_sram_init();
 
 	/* Enable non-secure access to some peripherals */
