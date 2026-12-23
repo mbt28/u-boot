@@ -295,6 +295,16 @@ config BLUETOOTH_DT_DEVICE_FIXUP
 	  The used address is "bdaddr" if set, and "ethaddr" with the LSB
 	  flipped elsewise.
 
+config F133B_RECOVERY
+	bool "Recovery menu for the F133-B head unit"
+	depends on TARGET_SUN20I_D1 && VIDEO && DM_I2C
+	select CONSOLE_TRUETYPE
+	select CONSOLE_TRUETYPE_NIMBUS
+	help
+	  The display of the F133-B CarPlay head unit and a menu on its touch
+	  screen (command headunit_recovery): start normally, start the
+	  previous version, or enter the boot ROM's USB mode (FEL).
+
 config CHIP_DIP_SCAN
 	bool "Enable DIPs detection for CHIP board"
 	select SUPPORT_EXTENSION_SCAN

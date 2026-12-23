@@ -38,6 +38,20 @@
 	};
 };
 
+/ {
+	/* U-Boot's own nodes, for the recovery menu */
+	display {
+		compatible = "f133b,headunit-display";
+		bootph-all;
+	};
+};
+
+/* Touch: Goodix GT927 on PG10/PG11, whose pins the recovery menu sets up */
+&i2c3 {
+	clock-frequency = <100000>;
+	status = "okay";
+};
+
 &dcxo {
 	clock-frequency = <24000000>;
 };

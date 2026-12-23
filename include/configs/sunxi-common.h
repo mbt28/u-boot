@@ -252,7 +252,7 @@
 	"stdin=serial\0"
 #endif
 
-#ifdef CONFIG_VIDEO
+#if defined(CONFIG_VIDEO) && !defined(CONFIG_F133B_RECOVERY)
 #define CONSOLE_STDOUT_SETTINGS \
 	"stdout=serial,vidconsole\0" \
 	"stderr=serial,vidconsole\0"

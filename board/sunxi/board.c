@@ -273,8 +273,16 @@ static const char *get_spl_dt_name(void)
 
 int dram_init(void)
 {
-	struct boot_file_head *spl = get_spl_header(SPL_DRAM_HEADER_VERSION);
+	struct boot_file_head *spl;
 
+	/*
+	 * Started by another U-Boot: the SPL's header is gone from the SRAM,
+	 * and with the caches on get_ram_size() takes mirrored RAM for more.
+	 */
+	if (IS_ENABLED(CONFIG_F133B_RECOVERY))
+		return fdtdec_setup_mem_size_base();
+
+	spl = get_spl_header(SPL_DRAM_HEADER_VERSION);
 	if (spl == INVALID_SPL_HEADER)
 		gd->ram_size = get_ram_size((long *)PHYS_SDRAM_0,
 					    PHYS_SDRAM_0_SIZE);
