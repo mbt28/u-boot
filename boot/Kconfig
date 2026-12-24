@@ -2160,6 +2160,27 @@ config SAVE_PREV_BL_INITRAMFS_START_ADDR
 
 menu "Configuration editor"
 
+config TOUCH_UI
+	bool "Boot menu and settings for a touch screen or rotary knob"
+	depends on VIDEO && DM_I2C && DM_GPIO && OF_CONTROL
+	depends on CMD_BOOTMENU || PXE_UTILS || CEDIT
+	select CONSOLE_MUX if USB_KEYBOARD
+	help
+	  Show the boot menu (bootmenu and extlinux.conf) and the configuration
+	  editor as large buttons on the display, for a board with a Goodix
+	  touch screen, a rotary knob, or both, described in U-Boot's device
+	  tree. A knob is a "rotary-encoder" node, with its press as KEY_ENTER
+	  in a "gpio-keys" node, as in Linux. Arrows, Enter and Esc on the
+	  console or a USB keyboard do the same as the knob. The text versions
+	  come up instead if there is nothing to control the display with, or
+	  when another key is pressed on the console.
+
+	  The environment variable touch_extra, "title=command", adds an entry
+	  of the board's own, which asks before it runs. touch_extra_text is a
+	  line to show there.
+
+	  Needs a 32-bit frame buffer of at least 480 x 272 pixels.
+
 config CEDIT
 	bool "Configuration editor"
 	depends on EXPO && DM_RTC

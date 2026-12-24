@@ -80,3 +80,21 @@ obj-$(CONFIG_$(PHASE_)IMAGEMAP) += imagemap.o
 obj-$(CONFIG_$(PHASE_)BOOTMETH_VBE_ABREC) += vbe_abrec.o vbe_common.o
 obj-$(CONFIG_$(PHASE_)BOOTMETH_VBE_ABREC_FW) += vbe_abrec_fw.o
 obj-$(CONFIG_$(PHASE_)BOOTMETH_VBE_ABREC_OS) += vbe_abrec_os.o
+
+obj-$(CONFIG_$(PHASE_)TOUCH_UI) += touch_ui.o
+
+ifdef CONFIG_TOUCH_UI
+hostprogs += touch_font_gen
+HOSTLDLIBS_touch_font_gen := -lm
+targets += touch_font.h
+
+quiet_cmd_touch_font = GEN     $@
+      cmd_touch_font = $(obj)/touch_font_gen $(filter %.ttf,$^) 17 26 > $@
+
+$(obj)/touch_font.h: $(srctree)/drivers/video/fonts/nimbus_sans_l_regular.ttf \
+		     $(obj)/touch_font_gen FORCE
+	$(call if_changed,touch_font)
+
+$(obj)/touch_ui.o: $(obj)/touch_font.h
+CFLAGS_touch_ui.o := -I$(obj)
+endif
