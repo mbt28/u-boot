@@ -5,6 +5,7 @@
  */
 
 #include "sunxi-u-boot.dtsi"
+#include <dt-bindings/gpio/gpio.h>
 
 / {
 	bootstd {
@@ -16,5 +17,22 @@
 		cedit-theme {
 			menu-title-margin-x = <32>;
 		};
+	};
+};
+
+/* GT911 touch controller of the 800x480 LCD */
+&i2c0 {
+	#address-cells = <1>;
+	#size-cells = <0>;
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pd_pins>;
+	clock-frequency = <100000>;
+	status = "okay";
+
+	touchscreen@5d {
+		compatible = "goodix,gt911";
+		reg = <0x5d>;
+		irq-gpios = <&pio 4 12 GPIO_ACTIVE_HIGH>; /* PE12 */
+		reset-gpios = <&pio 0 0 GPIO_ACTIVE_HIGH>; /* PA0 */
 	};
 };
