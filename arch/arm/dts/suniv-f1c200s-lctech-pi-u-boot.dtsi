@@ -36,3 +36,8 @@
 		reset-gpios = <&pio 0 0 GPIO_ACTIVE_HIGH>; /* PA0 */
 	};
 };
+
+/* Host mode, as the head unit's Linux has it: for a USB keyboard */
+&usb_otg {
+	dr_mode = "host";
+};
