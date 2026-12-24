@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-2.0+
+/*
+ * U-Boot additions for the Alientek ATK-DLT113IS. Only the first matching
+ * -u-boot.dtsi is included, so this one pulls in the sunxi one itself.
+ */
+
+#include "sunxi-u-boot.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	/* 4.3" 480x272 on the RGBLCD socket; see the panel node for Linux */
+	rgb-panel {
+		compatible = "u-boot,sun20i-rgb-panel";
+		enable-gpios = <&pio 6 11 GPIO_ACTIVE_HIGH>;	/* PG11 */
+		backlight-gpios = <&pio 6 10 GPIO_ACTIVE_HIGH>;	/* PG10 */
+
+		display-timings {
+			timing {
+				clock-frequency = <9000000>;
+				hactive = <480>;
+				hfront-porch = <8>;
+				hsync-len = <4>;
+				hback-porch = <39>;
+				vactive = <272>;
+				vfront-porch = <4>;
+				vsync-len = <10>;
+				vback-porch = <2>;
+			};
+		};
+	};
+};
