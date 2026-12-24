@@ -7,14 +7,20 @@
  * start in the same way and resets the SoC, so whatever comes next finds
  * the hardware as after any reset. While it is open it sends the front
  * panel MCU its keep-alive: the MCU switches the unit off and on without.
+ *
+ * Every page works by touch, and with just previous, next and select: the
+ * arrows and Enter of a USB keyboard stand for a knob, Esc goes back.
  */
 
+#include <cli.h>
 #include <command.h>
 #include <cpu_func.h>
 #include <dm.h>
 #include <env.h>
 #include <i2c.h>
+#include <stdio_dev.h>
 #include <time.h>
+#include <usb.h>
 #include <version_string.h>
 #include <video.h>
 #include <vsprintf.h>
@@ -55,6 +61,7 @@ DECLARE_GLOBAL_DATA_PTR;
 extern u8 __ttf_nimbus_sans_l_regular_begin[];
 
 static struct udevice *vdev, *touch;
+static bool touch_ok;
 
 static void note(const char *fmt, ...)
 {
@@ -165,27 +172,110 @@ static int touch_read(int *x, int *y)
 	return st & 0x0f ? 1 : 0;
 }
 
+/* Keys of the keyboard that make a turn or a press */
+enum { KEY_NONE, KEY_PREV, KEY_NEXT, KEY_SELECT, KEY_BACK };
+
+static struct stdio_dev *keyboard;
+
+/* Takes up to a second when nothing is connected; the MCU allows 15 */
+static void keyboard_init(void)
+{
+	mcu_poll();
+	usb_init();
+	mcu_poll();
+	keyboard = stdio_get_by_name("usbkbd");
+	note("USB keyboard: %s\n", keyboard ? "yes" : "no");
+}
+
+static int keyboard_poll(bool restart)
+{
+	static struct cli_ch_state cch;
+	static ulong last;
+	int c = 0;
+
+	if (restart)
+		cli_ch_init(&cch);
+	if (!keyboard || restart)
+		return KEY_NONE;
+	if (keyboard->tstc(keyboard)) {
+		last = get_timer(0);
+		c = cli_ch_process(&cch, keyboard->getc(keyboard));
+	} else if (cch.esc_len && get_timer(last) > 50) {
+		cli_ch_init(&cch);
+		return KEY_BACK;
+	}
+
+	switch (c) {
+	case CTL_CH('p'):
+	case CTL_CH('b'):
+		return KEY_PREV;
+	case CTL_CH('n'):
+	case CTL_CH('f'):
+	case '\t':
+		return KEY_NEXT;
+	case '\r':
+	case '\n':
+	case ' ':
+		return KEY_SELECT;
+	default:
+		return KEY_NONE;
+	}
+}
+
+/* The next button that can be chosen, round the page */
+static int next_button(const struct ui_page *page, int i, int step)
+{
+	do {
+		i = (i + step + page->nbtn) % page->nbtn;
+	} while (page->btn[i].disabled);
+
+	return i;
+}
+
 /*
  * Show a page and return the button that was tapped. A tap has to start on
  * this page: what the controller saw while the page was drawn, or a finger
- * still down from the page before, does not count.
+ * still down from the page before, does not count. The first key only shows
+ * the ring, on @focus; the last button is what Esc does if @back is set.
  */
-static int run_page(const struct ui_page *page)
+static int run_page(const struct ui_page *page, int focus, bool back)
 {
 	int down = -1, was = 0, x = 0, y = 0, errors = 0;
 	ulong start = get_timer(0);
-	bool ready = false;
+	bool ready = false, ring = false;
 
+	keyboard_poll(true);
 	ui_draw_page(page, -1);
 	f133b_display_show(vdev);
 	note("page '%s' drawn in %lu ms\n", page->title, get_timer(start));
 	start = get_timer(0);
 
 	for (;;) {
-		int st, now;
+		int st, now, key;
 
 		mcu_poll();
 		mdelay(5);
+		key = keyboard_poll(false);
+		if (key == KEY_BACK && back)
+			return page->nbtn - 1;
+		if (key == KEY_SELECT && ring) {
+			note("%lu key: button %d\n", get_timer(0), focus);
+			ui_draw_button(&page->btn[focus], 1);
+			f133b_display_show(vdev);
+			return focus;
+		}
+		if (key != KEY_NONE && key != KEY_BACK) {
+			if (ring) {
+				ui_draw_focus(&page->btn[focus], 0);
+				focus = next_button(page, focus,
+						    key == KEY_PREV ? -1 : 1);
+			}
+			ring = true;
+			ui_draw_focus(&page->btn[focus], 1);
+			f133b_display_show(vdev);
+		}
+		if (!touch_ok)
+			continue;
 		st = touch_read(&x, &y);
 		if (st != -EIO) {
 			errors = 0;
@@ -218,6 +308,7 @@ static int run_page(const struct ui_page *page)
 			return down;
 		} else if (!st && was) {
 			ui_draw_page(page, -1);
+			ring = false;
 			f133b_display_show(vdev);
 		}
 		was = st;
@@ -333,6 +424,13 @@ static void restart(const char *what, bool fel)
 	ui_draw_page(&page, -1);
 	f133b_display_show(vdev);
 	mcu_poll();
+	/*
+	 * The USB socket's own 5 V (PB3) off, well before a computer is
+	 * connected that brings its own
+	 */
+	usb_stop();
+	clrbits_le32((void *)(PIO + 0x40), BIT(3));
+	clrsetbits_le32((void *)(PIO + 0x30), 0xf << 12, 1 << 12);
 	mdelay(fel ? 4000 : 800);
 	mcu_poll();
 	mdelay(5);
@@ -428,8 +526,12 @@ static int do_headunit_recovery(struct cmd_tbl *cmdtp, int flag, int argc,
 	if (test)
 		touch_test();
 
+	touch_ok = !ret;
+
+	keyboard_init();
+
 	/* a menu that cannot be used must not keep the unit */
-	if (ret) {
+	if (!touch_ok && !keyboard) {
 		static const char *const no_touch[] = {
 			"The touch screen does not answer.", "",
 			"The unit starts normally in 15 seconds.",
@@ -451,7 +553,7 @@ static int do_headunit_recovery(struct cmd_tbl *cmdtp, int flag, int argc,
 	}
 
 	for (;;) {
-		switch (run_page(&main_page)) {
+		switch (run_page(&main_page, 0, false)) {
 		case 0:
 			if (trial)
 				writel(NEXT_START_TRIAL,
@@ -463,7 +565,7 @@ static int do_headunit_recovery(struct cmd_tbl *cmdtp, int flag, int argc,
 			restart("Restarting", false);
 			break;
 		case 2:
-			if (run_page(&fel_page) != 0)
+			if (run_page(&fel_page, 1, true) != 0)
 				break;
 			writel(FEL_REQUEST_MAGIC, (void *)RTC_FEL_REQUEST);
 			restart("USB flashing", true);

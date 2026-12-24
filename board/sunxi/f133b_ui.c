@@ -191,6 +191,19 @@ void ui_draw_button(const struct ui_button *b, int pressed)
 	}
 }
 
+/* The ring that a knob or keyboard moves, in the gap around the button */
+void ui_draw_focus(const struct ui_button *b, int on)
+{
+	const int g = 8;
+
+	round_box(b->x - g, b->y - g, b->w + 2 * g, b->h + 2 * g, 14 + g,
+		  on ? COL_TEXT : COL_BG);
+	if (on)
+		round_box(b->x - 3, b->y - 3, b->w + 6, b->h + 6, 14 + 3,
+			  COL_BG);
+	ui_draw_button(b, 0);
+}
+
 void ui_draw_page(const struct ui_page *page, int pressed)
 {
 	const char *const *l;

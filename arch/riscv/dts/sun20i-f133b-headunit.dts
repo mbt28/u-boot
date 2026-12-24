@@ -70,3 +70,28 @@
 &uart3 {
 	status = "okay";
 };
+
+/*
+ * The USB socket in host mode, for a keyboard in the recovery menu. PB3
+ * switches its 5 V on.
+ */
+/ {
+	reg_usb0_vbus: usb0-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb0-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		gpio = <&pio 1 3 GPIO_ACTIVE_HIGH>;	/* PB3 */
+		enable-active-high;
+	};
+};
+
+&usb_otg {
+	dr_mode = "host";
+	status = "okay";
+};
+
+&usbphy {
+	usb0_vbus-supply = <&reg_usb0_vbus>;
+	status = "okay";
+};

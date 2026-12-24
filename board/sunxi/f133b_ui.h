@@ -43,6 +43,7 @@ void f133b_display_show(struct udevice *dev);
 int ui_init(u32 *fb, const u8 *font);
 void ui_draw_page(const struct ui_page *page, int pressed);
 void ui_draw_button(const struct ui_button *b, int pressed);
+void ui_draw_focus(const struct ui_button *b, int on);
 void ui_draw_dot(int x, int y);
 int ui_hit(const struct ui_page *page, int x, int y);
 
