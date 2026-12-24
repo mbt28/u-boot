@@ -28,6 +28,7 @@ obj-$(CONFIG_SUN50I_GEN_H6)	+= clock_sun50i_h6.o
 obj-$(CONFIG_SUNXI_GEN_NCAT2)	+= clock_sun50i_h6.o
 ifndef CONFIG_ARM64
 obj-y	+= timer.o
+obj-$(CONFIG_CMD_FEL)	+= fel_cmd.o
 endif
 
 ifdef CONFIG_XPL_BUILD

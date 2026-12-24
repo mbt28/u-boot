@@ -975,6 +975,14 @@ config AXP_DISABLE_BOOT_ON_POWERON
 	  determine why it was powered on, and if it was determined because of
 	  a plug-in event instead of a button press event it will shut back off.
 
+config CMD_FEL
+	bool "fel command, to enter the boot ROM's USB mode"
+	depends on MACH_SUNIV
+	help
+	  Adds the command 'fel', which leaves U-Boot for the boot ROM's FEL
+	  mode, so that a computer can program the board over USB without a
+	  button or an empty boot device.
+
 config VIDEO_SUNXI
 	bool "Enable graphical uboot console on HDMI, LCD or VGA"
 	depends on !MACH_SUN8I_A83T
