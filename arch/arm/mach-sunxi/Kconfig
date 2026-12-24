@@ -1130,6 +1130,17 @@ config VIDEO_LCD_IF_LVDS
 config SUNXI_DE2
 	bool
 
+config VIDEO_SUN20I_RGB
+	bool "Parallel RGB panel on the T113"
+	depends on MACH_SUN8I_R528
+	select VIDEO
+	select VIDEO_DAMAGE
+	help
+	  A panel on the 18-bit RGB interface of the Allwinner T113, described
+	  by a "u-boot,sun20i-rgb-panel" node with its display timings. It is
+	  not a console: it only comes on when something is to be shown there,
+	  such as the menus of TOUCH_UI.
+
 config VIDEO_DE2
 	bool "Display Engine 2 video driver"
 	depends on SUNXI_DE2

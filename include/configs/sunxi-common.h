@@ -252,7 +252,7 @@
 	"stdin=serial\0"
 #endif
 
-#ifdef CONFIG_VIDEO
+#if defined(CONFIG_VIDEO) && !defined(CONFIG_VIDEO_SUN20I_RGB)
 #define CONSOLE_STDOUT_SETTINGS \
 	"stdout=serial,vidconsole\0" \
 	"stderr=serial,vidconsole\0"
