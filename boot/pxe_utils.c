@@ -27,6 +27,7 @@
 #include <rng.h>
 
 #include <splash.h>
+#include <touch_ui.h>
 #include <asm/io.h>
 
 #include "menu.h"
@@ -34,6 +35,7 @@
 
 #include "pxe_utils.h"
 
+#define MAX_TOUCH_LABELS 15
 #define MAX_TFTP_PATH_LEN 512
 
 int pxe_get_file_size(ulong *sizep)
@@ -1652,6 +1654,45 @@ static struct menu *pxe_menu_to_menu(struct pxe_menu *cfg)
 }
 
 /*
+ * Offer the labels on a touch screen. Returns the chosen one, or NULL for the
+ * text menu.
+ */
+static struct pxe_label *pxe_menu_touch(struct pxe_menu *cfg)
+{
+	const char *override = env_get("pxe_label_override");
+	const char *items[MAX_TOUCH_LABELS];
+	struct pxe_label *label;
+	int count = 0, def = 0, ret;
+
+	/* as in the text menu, no timeout means the default, unasked */
+	if (!cfg->timeout && !cfg->prompt)
+		return NULL;
+	list_for_each_entry(label, &cfg->labels, list) {
+		if (count == ARRAY_SIZE(items))
+			return NULL;
+		if (override ? !strcmp(label->name, override) :
+		    cfg->default_label &&
+		    !strcmp(label->name, cfg->default_label))
+			def = count;
+		items[count++] = label->menu ? label->menu : label->name;
+	}
+	ret = touch_ui_menu(cfg->title ? cfg->title : "Boot menu", items,
+			    count, def, cfg->timeout ?
+			    DIV_ROUND_UP(cfg->timeout, 10) : -1);
+	if (ret == -EINTR || ret == -EIO) {
+		cfg->timeout = 0;
+		cfg->prompt = 1;
+	}
+	if (ret < 0)
+		return NULL;
+	list_for_each_entry(label, &cfg->labels, list)
+		if (!ret--)
+			return label;
+
+	return NULL;
+}
+
+/*
  * Try to boot any labels we have yet to attempt to boot.
  */
 static void boot_unattempted_labels(struct pxe_context *ctx,
@@ -1695,12 +1736,17 @@ void handle_pxe_menu(struct pxe_context *ctx, struct pxe_menu *cfg)
 		}
 	}
 
-	m = pxe_menu_to_menu(cfg);
-	if (!m)
-		return;
+	choice = pxe_menu_touch(cfg);
+	if (choice) {
+		err = 1;
+	} else {
+		m = pxe_menu_to_menu(cfg);
+		if (!m)
+			return;
 
-	err = menu_get_choice(m, &choice);
-	menu_destroy(m);
+		err = menu_get_choice(m, &choice);
+		menu_destroy(m);
+	}
 
 	/*
 	 * err == 1 means we got a choice back from menu_get_choice.

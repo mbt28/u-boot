@@ -15,6 +15,7 @@
 #include <env.h>
 #include <expo.h>
 #include <malloc.h>
+#include <touch_ui.h>
 #include <menu.h>
 #include <rtc.h>
 #include <video.h>
@@ -208,6 +209,13 @@ int cedit_run(struct expo *exp)
 	if (ret)
 		return log_msg_ret("vid", ret);
 	vid_priv = dev_get_uclass_priv(dev);
+
+	ret = expo_first_scene_id(exp);
+	if (ret >= 0) {
+		ret = touch_ui_form(exp, expo_lookup_scene_id(exp, ret));
+		if (!ret || ret == -EACCES)
+			return ret;
+	}
 
 	ret = cedit_prepare(exp, dev, &scn);
 	if (ret < 0)

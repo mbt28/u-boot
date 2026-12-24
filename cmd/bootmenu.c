@@ -12,6 +12,7 @@
 #include <env.h>
 #include <log.h>
 #include <menu.h>
+#include <touch_ui.h>
 #include <watchdog.h>
 #include <malloc.h>
 #include <linux/delay.h>
@@ -519,6 +520,31 @@ static void handle_uefi_bootnext(void)
 		run_command("bootefi bootmgr", 0);
 }
 
+/* Offer the entries on a touch screen: the chosen one, or NULL for the text menu */
+static struct bootmenu_entry *bootmenu_touch(struct bootmenu_data *bootmenu)
+{
+	const char *items[MAX_COUNT];
+	struct bootmenu_entry *iter;
+	int count = 0, ret;
+
+	/* the last entry leaves the menu for the console */
+	for (iter = bootmenu->first; iter->next; iter = iter->next)
+		items[count++] = iter->type == BOOTMENU_TYPE_BOOTMENU ?
+				 iter->title + 3 : iter->title;
+	ret = touch_ui_menu("Boot menu", items, count, bootmenu->active,
+			    bootmenu->delay);
+	if (ret < 0) {
+		/* somebody was at the screen or is at the console: no countdown */
+		if (ret != -ENODEV)
+			bootmenu->delay = -1;
+		return NULL;
+	}
+	for (iter = bootmenu->first; ret; ret--)
+		iter = iter->next;
+
+	return iter;
+}
+
 /**
  * bootmenu_show - display boot menu
  *
@@ -562,12 +588,18 @@ static enum bootmenu_ret bootmenu_show(int uefi, int delay)
 	if (!bootmenu)
 		return BOOTMENU_RET_FAIL;
 
+	iter = bootmenu_touch(bootmenu);
 	menu = menu_create(NULL, bootmenu->delay, 1, menu_display_statusline,
 			   bootmenu_print_entry, bootmenu_choice_entry,
 			   bootmenu_need_reprint, bootmenu);
 	if (!menu) {
 		bootmenu_destroy(bootmenu);
 		return BOOTMENU_RET_FAIL;
+	}
+	if (iter) {
+		title = strdup(iter->title);
+		command = strdup(iter->command);
+		goto chosen;
 	}
 
 	for (iter = bootmenu->first; iter; iter = iter->next) {
@@ -598,6 +630,7 @@ static enum bootmenu_ret bootmenu_show(int uefi, int delay)
 		goto cleanup;
 	}
 
+chosen:
 	/*
 	 * If the selected entry is UEFI BOOT####, set the BootNext variable.
 	 * Then uefi bootmgr is invoked by the preset command in iter->command.
