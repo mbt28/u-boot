@@ -61,7 +61,9 @@ make O=$B CROSS_COMPILE=$X -j4
 
 - Output: `$B/u-boot-sunxi-with-spl.bin`. It is written to the SD card at
   8 KiB, and must stay below 504 KiB, the space before the first
-  partition. The product build on v2027.01-rc4 is 489 640 bytes.
+  partition. The product build on v2027.01-rc4 is 489 640 bytes. With the
+  menu of `f1c200s-touch`, a USB keyboard, and commands nobody uses left
+  out, it is 476 656 bytes.
 - On v2027.01-rc4 and later the product fragment needs `CONFIG_EXPO=y`.
   Without it the settings form (`CONFIG_CEDIT`) disappears without an
   error, because BOOTMETH_VBE, which used to select EXPO, now defaults on
@@ -86,7 +88,7 @@ The fragment selects the board's own device tree. The OS build copies
 the DDR3 parameters, the PG17/PG18 console and the USB gadget. Output:
 `$B/u-boot-sunxi-with-spl.bin`, written at 8 KiB on the TF card or eMMC.
 
-## F133-B head unit (`f133b`)
+## F133-B head unit (`f133b-mainline`)
 
 The SPL loads OpenSBI and U-Boot from one FIT image, so OpenSBI is built
 first:
@@ -96,24 +98,21 @@ git clone -b v1.4 https://github.com/riscv-software-src/opensbi.git
 make -C opensbi CROSS_COMPILE=riscv64-linux-gnu- PLATFORM=generic
 # -> opensbi/build/platform/generic/firmware/fw_dynamic.bin
 
-git checkout f133b
+git checkout f133b-mainline
 B=../build-f133b X=riscv64-linux-gnu-
-make O=$B CROSS_COMPILE=$X nezha_defconfig
-# merge board/f133b/uboot.fragment from the OS repo
-make O=$B CROSS_COMPILE=$X \
-    OPENSBI=<path>/fw_dynamic.bin -j4
+make O=$B ARCH=riscv CROSS_COMPILE=$X f133b_headunit_defconfig
+make O=$B ARCH=riscv CROSS_COMPILE=$X OPENSBI=<path>/fw_dynamic.bin -j4
 ```
 
-- Output: `$B/u-boot-sunxi-with-spl.bin`, written to the SD card at
-  8 KiB.
-- The fragment does several things:
-  - picks the unit's device tree (`sun20i-f133b-headunit`) for the SPL,
-    OpenSBI and U-Boot
-  - sets the in-package DDR2 parameters
-  - turns off standard boot (it hangs here; booting goes through
-    `boot.scr`)
-  - turns on the two debug aids described on
-    [the board page](boards/f133b-headunit.md)
+Output: `$B/u-boot-sunxi-with-spl.bin`, written to the SD card at 8 KiB.
+No fragment is needed: the defconfig has the unit's DRAM values.
+
+`f133b_recovery_defconfig` builds the recovery menu, a second U-Boot that
+is started from the SD card's root file system, see
+[the board page](boards/f133b-headunit.md). Only its `u-boot.bin` is used.
+
+The older `f133b` branch builds from `nezha_defconfig` plus
+`board/f133b/uboot.fragment` of the OS repo.
 
 ## Building every commit
 

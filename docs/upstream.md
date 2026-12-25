@@ -63,7 +63,8 @@ on v2026.07; build-tested on rc4.
 | `f1c200s` | arm: dts: lctech-pi: theme | Settings form layout for our product |
 | `f1c200s` | sunxi: suniv: DRAM clock chosen at boot, from the eGON header | Product feature (boot menu "Memory speed") |
 | `t113` | sunxi: r528: UART0 console on PG17/PG18 | Goes up only with a DLT113IS board, after its device tree is in Linux |
-| `f133b` | all 5 | Need RISC-V Allwinner support in mainline first (below) |
+| `f133b-mainline` | the F133-B head unit and its recovery menu | An aftermarket unit's board; the target it builds on goes up |
+| `f1c200s-touch`, `t113-touch` | boot menu for touch, a rotary knob or a keyboard | Common code, so a candidate after a board test |
 
 ## RISC-V Allwinner (D1, D1s, F133)
 
@@ -80,25 +81,21 @@ What it lacks:
 - no RISC-V Allwinner target, SPL or OpenSBI hand-over
 - no D1/D1s defconfigs
 
-Samuel Holland's `d1-wip` (82 commits on v2024.01) has all of that, partly
-as work in progress:
-- about 30 commits make the Allwinner Kconfig and board code build for
-  any architecture (`ARCH_SUNXI` becomes `BOARD_SUNXI`)
-- `TARGET_SUN20I` and temporary RISC-V board code
-- drivers adapted for the D1 ("Hack up ..." commits, one marked
-  "[BROKEN]")
-- defconfigs for several boards
+`upstream/sunxi-riscv` adds these, in 36 commits on `main`:
+- 20 commits by Samuel Holland that make the Allwinner Kconfig and board
+  code build for any architecture (`ARCH_SUNXI` becomes `BOARD_SUNXI`)
+- 10 by Mehmet Tekbaş: the rest of that change, small RISC-V fixes, the
+  sun20i CPU, the D1 in the SoC code and the D1 target
+- 6 by Samuel Holland for the DRAM driver, among them the in-package DDR2
+  of the D1s
 
-Plan, once Samuel agrees (his commits keep his authorship):
+State (2026-12-25): it boots the F133-B from SD to Linux, warm and cold.
+It has not been sent. Samuel Holland is asked before anything goes out;
+his commits keep his authorship. The DRAM changes also touch the T113 and
+still need a test on the DLT113IS.
 
-1. **Series A:** shared Allwinner Kconfig and board code, no change in
-   behaviour. Check: every ARM Allwinner defconfig gives the same
-   `.config` before and after.
-2. **Series B:** the RISC-V target, its SPL and OpenSBI loading; the
-   adapted drivers rewritten for mainline.
-3. **Series C:** D1s in-package DDR2 (our `f133b` DRAM patch, itself a
-   backport of Samuel's later work) and a board defconfig.
+Open: a board for mainline. The F133-B is an aftermarket unit, so the
+plan is the LCTECH D1s board, once it is here.
 
-Test boards: F133-B (D1s) for RISC-V; F1C200s and DLT113IS for the ARM
-side. The work goes on a branch `upstream/sunxi-riscv` based on `main`.
-When it is merged, `f133b` moves onto mainline.
+Test boards: F133-B (D1s) for RISC-V; F1C200s and DLT113IS for the Arm
+side. When it is merged, only the board commits of `f133b-mainline` are left.

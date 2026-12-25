@@ -3,10 +3,9 @@
 - **SoC:** Allwinner F1C200s (suniv): ARM926EJ-S, 64 MiB in-package DDR1.
 - **Panel:** 5.0" 800x480 EastRising ER-TFT050-6, 16-bit RGB565.
 - **Storage:** microSD; on-board SPI NAND.
-- **Branch:** `f1c200s`. The OS image build (mbt28/f1c200s-linux) keeps
-  the configuration fragment and the boot menu files:
-  - `board/lctech/pi-f1c200s/uboot-sdcard.fragment`
-  - `board/lctech/pi-f1c200s/uboot-menu/`
+- **Branch:** `f1c200s`. The OS image build (LEHU-OS) keeps the
+  configuration fragment and the boot menu files, under
+  `buildroot/board/lctech-pi-f1c200s/`.
 
 ## Console
 
@@ -68,6 +67,23 @@ Needed options:
 - `EXPO` (since v2027.01-rc4)
 - `VIDEO_COPY` (see below)
 - `NO_NET`: without the network stack the binary fits the 504 KiB slot
+
+### Menu for touch, a rotary knob or a keyboard
+
+On the work branch `f1c200s-touch`, not tested on a board yet. `CONFIG_TOUCH_UI`
+draws the boot menu and the settings form as large buttons on the panel. The boot scripts
+stay as they are.
+
+- Every page works with just previous, next and select, as a knob gives
+  them. The first turn or key only shows the ring.
+- **Touch:** a Goodix controller, from its device tree node.
+- **Knob:** the nodes Linux uses: `rotary-encoder`, and a `gpio-keys` key
+  with `KEY_ENTER` for the press.
+- **Keyboard:** on the serial console or on USB. Arrows or Tab move, Enter
+  selects, Esc goes back; any other key opens the text version.
+- Without any of these, the text version runs as before.
+- `touch_extra` in the environment ("title=command") adds an entry of the
+  board: here, USB flashing mode through the new `fel` command.
 
 ### VIDEO_COPY
 

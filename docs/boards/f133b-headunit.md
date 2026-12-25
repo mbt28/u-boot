@@ -5,9 +5,9 @@
 - **Display:** MIPI DSI, 4 lanes, 600x1600 used as 1600x600 landscape.
 - **Storage:** 16 MiB SPI NOR holding the factory firmware (Melis RTOS),
   plus a microSD slot.
-- **Branch:** `f133b`, which is `d1-wip` (Samuel Holland) plus 5 patches.
-  The OS build (mbt28/f1c200s-linux) keeps the configuration fragment
-  (`board/f133b/uboot.fragment`), on top of `nezha_defconfig`.
+- **Branch:** `f133b-mainline`, mainline plus `upstream/sunxi-riscv`. The
+  unit runs it. The older `f133b` (`d1-wip`, Samuel Holland, plus 5
+  patches) is kept for the debug aids below.
 
 Our U-Boot boots from the SD card only. The SPI NOR is never written by
 these builds: its device tree node stays disabled. The factory firmware
@@ -23,7 +23,28 @@ on the NOR is the unit's recovery image.
 5. U-Boot runs `boot.scr` (distro boot), which loads the Linux `Image` to
    0x40200000 and the device tree to 0x42000000.
 
-## The patches on `f133b`
+## Recovery menu
+
+`f133b_recovery_defconfig` builds a second U-Boot, wrapped as a kernel
+image and stored as `/boot/recovery.img`. `boot.scr` starts it with
+`booti` when Linux asked for it through a word in the RTC, so a normal
+start does not depend on it.
+
+- **Entries:** start normally, start the previous version, USB flashing
+  mode (FEL).
+- **Input:** touch. The newest commit adds a USB keyboard, with previous,
+  next and select alone being enough; that version is built, not tested
+  on the unit.
+- **Keep-alive:** the unit's front panel controller switches it off after
+  about 15 s without a message, so the menu sends one all the time.
+- **USB 5 V:** for a keyboard the menu switches the socket's 5 V on (PB3),
+  and off again before a restart. Do not connect a computer while the menu
+  is on the screen: both sides would drive 5 V.
+
+State (2026-12-25): the picture and the self-test work on the unit. Touch
+was fixed after a first try and has not been tried with a finger again.
+
+## The patches on the older `f133b`
 
 | Patch | What |
 |---|---|

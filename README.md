@@ -7,7 +7,7 @@ boot loader for the boards LEHU OS runs on:
 |---|---|---|---|
 | Lctech Pi F1C200s with an 800x480 panel | F1C200s (ARM926, suniv) | `f1c200s` | mainline v2027.01-rc4 |
 | Alientek ATK-DLT113IS | T113-i (Cortex-A7, sun8i R528) | `t113` | mainline v2027.01-rc4 |
-| F133-B car head unit | F133-B / D1s (RISC-V C906, sun20i) | `f133b` | Samuel Holland's `d1-wip` |
+| F133-B car head unit | F133-B / D1s (RISC-V C906, sun20i) | `f133b-mainline` | mainline v2027.01-rc4 plus `upstream/sunxi-riscv` |
 
 This branch (`docs`) holds only documentation. The code is on the
 branches below.
@@ -23,12 +23,15 @@ branches below.
 | `upstream/suniv` | Patch series for mainline: suniv framebuffer and DRAM clock | The commits as mailed |
 | `upstream/cedit` | Patch series for mainline: `cedit run` fixes | The commits as mailed |
 | `upstream/sunxi-musb-gadget` | Patch for mainline: sunxi MUSB gadget probe | The commit as mailed |
+| `upstream/sunxi-riscv` | For mainline: the Allwinner D1/D1s as a RISC-V target, 36 commits (26 of them Samuel Holland's) | In work, not sent |
+| `f133b-mainline` | `upstream/sunxi-riscv` plus the F133-B head unit | Rebased with its base |
+| `f1c200s-touch`, `t113-touch` | Work: boot menu for touch, a rotary knob or a keyboard | Merged into `f1c200s` and `t113` after a board test, then deleted |
 | `d1-wip` | Samuel Holland's D1 work, copied from smaeul/u-boot at 2e89b706 | Never rewritten |
-| `f133b` | `d1-wip` plus the F133-B patches | Moves to mainline once RISC-V Allwinner support is there |
+| `f133b` | `d1-wip` plus the F133-B patches | Replaced by `f133b-mainline`; kept for its debug aids |
 
-Mainline U-Boot has no RISC-V Allwinner target, so the F133-B branch is
-based on Samuel Holland's work instead of mainline. See
-[docs/upstream.md](docs/upstream.md).
+Mainline U-Boot has no RISC-V Allwinner target. `upstream/sunxi-riscv`
+adds one, from Samuel Holland's work and our own, and boots the F133-B
+from SD. See [docs/upstream.md](docs/upstream.md).
 
 ## Documentation
 

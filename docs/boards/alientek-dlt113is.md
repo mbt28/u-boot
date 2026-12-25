@@ -35,6 +35,31 @@ needs. Size, ranks and width are detected. Tested with 512 MiB.
 - Linux numbers them from the device tree aliases; the eMMC is always
   `mmcblk1`.
 
+## Boot menu
+
+extlinux shows its entries (composite, RGB panel, LVDS panel) on the serial
+console. U-Boot has no output on composite.
+
+### Menu for touch, a rotary knob or a keyboard
+
+On the work branch `t113-touch`, not tested on a board yet. `CONFIG_TOUCH_UI`
+draws extlinux's entries as large buttons on the panel. The boot scripts
+stay as they are.
+
+- Every page works with just previous, next and select, as a knob gives
+  them. The first turn or key only shows the ring.
+- **Touch:** a Goodix controller, from its device tree node.
+- **Knob:** the nodes Linux uses: `rotary-encoder`, and a `gpio-keys` key
+  with `KEY_ENTER` for the press.
+- **Keyboard:** on the serial console or on USB. Arrows or Tab move, Enter
+  selects, Esc goes back; any other key opens the text version.
+- Without any of these, the text version runs as before.
+- `touch_extra` in the environment ("title=command") adds an entry of the
+  board: here, the eMMC as a USB disk.
+
+It needs the 480x272 RGB panel, whose driver (`VIDEO_SUN20I_RGB`) is on the
+same branch and untested too.
+
 ## Flashing the eMMC over USB (no TF card needed)
 
 1. Hold the UPDATE key at power-on. The boot ROM enters USB FEL on the

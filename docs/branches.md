@@ -10,13 +10,14 @@ to them.
   gh repo sync mbt28/u-boot -b main
   ```
 - `d1-wip` is Samuel Holland's D1 branch as it was at 2e89b706
-  (smaeul/u-boot). It is kept so the F133-B build never depends on that
-  branch staying online. It is never rewritten. If his branch moves and we
-  want the new work, it becomes a new branch (`d1-wip-YYYYMMDD`), and
-  `f133b` is rebased onto it.
+  (smaeul/u-boot). It is kept as the source of the commits in
+  `upstream/sunxi-riscv` and as the base of `f133b`, and is never
+  rewritten.
 
 **Product branches** are what the board images build.
-- `f1c200s`, `t113` (on mainline) and `f133b` (on `d1-wip`).
+- `f1c200s`, `t113` and `f133b-mainline`, all on mainline. The last one
+  sits on `upstream/sunxi-riscv`.
+- `f133b` (on `d1-wip`) is the older F133-B branch.
 - Each commit is one change with a full commit message: what was wrong,
   how it was found, and how it was tested.
 - They are rebased, not merged, so the patches on top of the base always
@@ -26,6 +27,10 @@ to them.
   git tag f1c200s-2027.01-rc4 f1c200s
   git push origin f1c200s-2027.01-rc4
   ```
+
+**Work branches** (`f1c200s-touch`, `t113-touch`) hold a change that has
+not passed its board test. They are short-lived: after the test their
+commits go into the product branch, and the branch is deleted.
 
 **Upstream branches** (`upstream/*`) hold patch series for mainline,
 exactly as they were mailed. A new version of a series (v2, v3, ...) is
@@ -53,6 +58,7 @@ deleted, and the product branch loses those commits at its next rebase.
 | Pattern | Example | Meaning |
 |---|---|---|
 | `<board>` | `f1c200s` | Product branch |
+| `<board>-<topic>` | `f1c200s-touch` | Work branch |
 | `upstream/<topic>` | `upstream/cedit` | Series for mainline |
 | `<board>-<base>` (tag) | `f1c200s-2027.01-rc4` | Product state before a rebase |
 | `upstream/<topic>-vN` (tag) | `upstream/cedit-v1` | Series version as mailed |
