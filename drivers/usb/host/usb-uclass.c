@@ -632,19 +632,27 @@ static ofnode usb_get_ofnode(struct udevice *hub, int port)
 	return ofnode_null();
 }
 
+/* The number of interfaces with a descriptor in @config, at least the first */
+static int usb_interface_count(const struct usb_config *config)
+{
+	return clamp_t(int, config->no_of_if, 1, USB_MAXINTERFACES);
+}
+
 /**
  * usb_find_and_bind_driver() - Find and bind the right USB driver
  *
- * This only looks at certain fields in the descriptor.
+ * This only looks at certain fields in the descriptor. A driver for the first
+ * interface is preferred, then the others are tried: the receiver of a wireless
+ * keyboard and mouse can have the mouse first.
  */
 static int usb_find_and_bind_driver(struct udevice *parent,
 				    struct usb_device_descriptor *desc,
-				    struct usb_interface_descriptor *iface,
+				    struct usb_config *config,
 				    int bus_seq, int devnum, int port,
 				    struct udevice **devp)
 {
 	struct usb_driver_entry *start, *entry;
-	int n_ents;
+	int n_ents, i;
 	int ret;
 	char name[34], *str;
 	ofnode node = usb_get_ofnode(parent, port);
@@ -653,12 +661,15 @@ static int usb_find_and_bind_driver(struct udevice *parent,
 	debug("%s: Searching for driver\n", __func__);
 	start = ll_entry_start(struct usb_driver_entry, usb_driver_entry);
 	n_ents = ll_entry_count(struct usb_driver_entry, usb_driver_entry);
-	for (entry = start; entry != start + n_ents; entry++) {
+	for (i = 0; i < usb_interface_count(config) * n_ents; i++) {
+		struct usb_interface_descriptor *iface =
+			&config->if_desc[i / n_ents].desc;
 		const struct usb_device_id *id;
 		struct udevice *dev;
 		const struct driver *drv;
 		struct usb_dev_plat *plat;
 
+		entry = start + i % n_ents;
 		for (id = entry->match; id->match_flags; id++) {
 			if (!usb_match_one_id(desc, iface, id))
 				continue;
@@ -706,10 +717,11 @@ error:
  */
 static int usb_find_child(struct udevice *parent,
 			  struct usb_device_descriptor *desc,
-			  struct usb_interface_descriptor *iface,
+			  struct usb_config *config,
 			  struct udevice **devp)
 {
 	struct udevice *dev;
+	int i;
 
 	*devp = NULL;
 	for (device_find_first_child(parent, &dev);
@@ -722,9 +734,12 @@ static int usb_find_child(struct udevice *parent,
 			continue;
 		debug("   %s: name='%s', plat=%d, desc=%d\n", __func__,
 		      dev->name, plat->id.bDeviceClass, desc->bDeviceClass);
-		if (usb_match_one_id(desc, iface, &plat->id)) {
-			*devp = dev;
-			return 0;
+		for (i = 0; i < usb_interface_count(config); i++) {
+			if (usb_match_one_id(desc, &config->if_desc[i].desc,
+					     &plat->id)) {
+				*devp = dev;
+				return 0;
+			}
 		}
 	}
 
@@ -741,7 +756,6 @@ int usb_scan_device(struct udevice *parent, int port,
 	struct usb_device *parent_udev;
 	int ret;
 	ALLOC_CACHE_ALIGN_BUFFER(struct usb_device, udev, 1);
-	struct usb_interface_descriptor *iface = &udev->config.if_desc[0].desc;
 
 	*devp = NULL;
 	memset(udev, '\0', sizeof(*udev));
@@ -787,13 +801,13 @@ int usb_scan_device(struct udevice *parent, int port,
 	debug("read_descriptor for '%s': ret=%d\n", parent->name, ret);
 	if (ret)
 		return ret;
-	ret = usb_find_child(parent, &udev->descriptor, iface, &dev);
+	ret = usb_find_child(parent, &udev->descriptor, &udev->config, &dev);
 	debug("** usb_find_child returns %d\n", ret);
 	if (ret) {
 		if (ret != -ENOENT)
 			return ret;
 		ret = usb_find_and_bind_driver(parent, &udev->descriptor,
-					       iface,
+					       &udev->config,
 					       dev_seq(udev->controller_dev),
 					       udev->devnum, port, &dev);
 		if (ret)
