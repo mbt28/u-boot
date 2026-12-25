@@ -120,10 +120,11 @@ enum mvtwsi_ctrl_register_fields {
 /*
  * On sun6i and newer, IFLG is a write-clear bit, which is cleared by writing 1;
  * on other platforms, it is a normal r/w bit, which is cleared by writing 0.
+ * suniv selects SUNXI_GEN_SUN6I, but its I2C controller is of the older kind.
  */
 
-#if defined(CONFIG_SUNXI_GEN_SUN6I) || defined(CONFIG_SUN50I_GEN_H6) || \
-    defined(CONFIG_SUNXI_GEN_NCAT2)
+#if (defined(CONFIG_SUNXI_GEN_SUN6I) && !defined(CONFIG_MACH_SUNIV)) || \
+    defined(CONFIG_SUN50I_GEN_H6) || defined(CONFIG_SUNXI_GEN_NCAT2)
 #define	MVTWSI_CONTROL_CLEAR_IFLG	0x00000008
 #else
 #define	MVTWSI_CONTROL_CLEAR_IFLG	0x00000000
