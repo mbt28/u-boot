@@ -560,4 +560,6 @@ U_BOOT_DRIVER(musb_sunxi) = {
 #endif
 	.plat_auto	= sizeof(struct usb_plat),
 	.priv_auto	= sizeof(struct sunxi_glue),
+	/* Linux does not find a device on a port that is still running */
+	.flags		= DM_FLAG_OS_PREPARE,
 };
