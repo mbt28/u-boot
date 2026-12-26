@@ -61,9 +61,9 @@ make O=$B CROSS_COMPILE=$X -j4
 
 - Output: `$B/u-boot-sunxi-with-spl.bin`. It is written to the SD card at
   8 KiB, and must stay below 504 KiB, the space before the first
-  partition. The product build on v2027.01-rc4 is 489 640 bytes. With the
-  menu of `f1c200s-touch`, a USB keyboard, and commands nobody uses left
-  out, it is 476 656 bytes.
+  partition. With the touch menu, a USB keyboard, and commands nobody
+  uses left out, the product build on v2027.01-rc4 is 476 656 bytes
+  (489 640 bytes before the touch menu).
 - On v2027.01-rc4 and later the product fragment needs `CONFIG_EXPO=y`.
   Without it the settings form (`CONFIG_CEDIT`) disappears without an
   error, because BOOTMETH_VBE, which used to select EXPO, now defaults on

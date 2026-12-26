@@ -76,7 +76,7 @@ Needed options:
 
 ### Menu for touch, a rotary knob or a keyboard
 
-On the work branch `f1c200s-touch`. `CONFIG_TOUCH_UI` draws the boot
+In `f1c200s` since 2026-12-27. `CONFIG_TOUCH_UI` draws the boot
 menu and the settings forms as large buttons on the panel. The boot
 scripts stay as they are.
 

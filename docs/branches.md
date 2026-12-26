@@ -28,12 +28,11 @@ to them.
   git push origin f1c200s-2027.01-rc4
   ```
 
-**Work branches** (`f1c200s-touch`, `t113-touch`) hold a change that has
-not passed its board test. They are short-lived: after the test their
-commits go into the product branch, and the branch is deleted.
-`f1c200s-touch` passed its test on 2026-12-25 and is what the F1C200s
-board runs; it goes into `f1c200s` next. `t113-touch` has only run in
-the sandbox.
+**Work branches** (`t113-touch`) hold a change that has not passed its
+board test. They are short-lived: after the test their commits go into
+the product branch, and the branch is deleted. `f1c200s-touch` passed its
+test on 2026-12-25 and went into `f1c200s` on 2026-12-27, which is what
+the F1C200s board runs. `t113-touch` has only run in the sandbox.
 
 **Upstream branches** (`upstream/*`) hold patch series for mainline,
 exactly as they were mailed. A new version of a series (v2, v3, ...) is
@@ -61,7 +60,7 @@ deleted, and the product branch loses those commits at its next rebase.
 | Pattern | Example | Meaning |
 |---|---|---|
 | `<board>` | `f1c200s` | Product branch |
-| `<board>-<topic>` | `f1c200s-touch` | Work branch |
+| `<board>-<topic>` | `t113-touch` | Work branch |
 | `upstream/<topic>` | `upstream/cedit` | Series for mainline |
 | `<board>-<base>` (tag) | `f1c200s-2027.01-rc4` | Product state before a rebase |
 | `upstream/<topic>-vN` (tag) | `upstream/cedit-v1` | Series version as mailed |
