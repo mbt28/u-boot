@@ -64,7 +64,20 @@ on v2026.07; build-tested on rc4.
 | `f1c200s` | sunxi: suniv: DRAM clock chosen at boot, from the eGON header | Product feature (boot menu "Memory speed") |
 | `t113` | sunxi: r528: UART0 console on PG17/PG18 | Goes up only with a DLT113IS board, after its device tree is in Linux |
 | `f133b-mainline` | the F133-B head unit and its recovery menu | An aftermarket unit's board; the target it builds on goes up |
-| `f1c200s-touch`, `t113-touch` | boot menu for touch, a rotary knob or a keyboard | Common code, so a candidate after a board test |
+| `f1c200s-touch`, `t113-touch` | boot menu for touch, a rotary knob or a keyboard | Common code, so a candidate. Board-tested on the F1C200s on 2026-12-25; not on the T113 yet |
+
+## Fixes found by the F1C200s menu test (2026-12-25)
+
+On `f1c200s-touch` (the last three also on `t113-touch` and
+`f133b-mainline`). All four are independent of the menu and are
+candidates for mainline; none is split out as a series yet.
+
+| Patch | To |
+|---|---|
+| i2c: mvtwsi: Fix the interrupt flag on suniv | i2c, sunxi |
+| usb: Look at all interfaces when searching for a driver | usb |
+| usb: kbd: Create the interrupt queue for Apple and Keychron IDs too | usb |
+| usb: musb-new: sunxi: Stop the controller before the OS starts | usb, sunxi |
 
 ## RISC-V Allwinner (D1, D1s, F133)
 

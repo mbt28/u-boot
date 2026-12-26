@@ -35,29 +35,35 @@ port with both deasserted, or opening it reboots the board.
 | Where | What |
 |---|---|
 | 8 KiB | `u-boot-sunxi-with-spl.bin` (SPL + U-Boot), outside the partition table; at most 504 KiB |
-| p1, 8 MiB FAT | zImage, device tree, `f1c-boot.scr`, `f1c-settings.dtb`, `f1c-settings.txt` |
+| p1, 8 MiB FAT | zImage, device tree, `f1c-boot.scr`, `f1c-settings-startup.dtb`, `f1c-settings-performance.dtb`, `f1c-settings.txt` |
 | p2 ext4 | root file system |
 | p3 ext4 | logs (`/var/log`) |
 | p4 extended | swap, a second system's root, and the map partition |
 
-## Boot menu and settings form
+## Boot menu and settings forms
+
+The menu and the settings come from the OS repo's boot script
+(`f1c-boot.scr`) and form files; U-Boot only provides the commands.
 
 - The menu draws on the serial console and the panel (`VIDEO_ANSI`).
-- "Settings" opens a form drawn with U-Boot's configuration editor
-  (`cedit`), on the panel only; U-Boot has no text mode for it.
+- "Settings" opens a second menu with two forms, drawn with U-Boot's
+  configuration editor (`cedit`) on the panel only; U-Boot has no text
+  mode for a form. The second menu is `bootmenu` again with other
+  entries, and "Back" puts the boot menu's entries back.
 - Keys come from the serial console.
 
-Settings:
-- system to boot
-- CPU speed (408-792 MHz, set by Linux through cpufreq)
-- memory speed
-- safe mode
-- zram
-- kernel log level
-- boot source
+| Form | Settings |
+|---|---|
+| Start-up settings | system to boot, boot source, safe mode, kernel log level |
+| Performance settings | CPU speed (408-792 MHz, set by Linux through cpufreq), memory speed, zram, USB DMA |
 
-The form's choices are saved to `f1c-settings.txt` on partition 1 as
-`name=value` lines, which can also be edited on a PC. U-Boot's own
+There are two forms because of the touch menu below: one page with all
+eight settings has rows too low for its large font. Each form has its
+own "Save".
+
+The choices of both forms are saved to `f1c-settings.txt` on partition 1 as
+`name=value` lines, which can also be edited on a PC. The file ends with
+a zero byte; a line added after it is not read. U-Boot's own
 environment is never saved. A saved environment would pin the boot
 command and kernel arguments over every later U-Boot update.
 
@@ -70,9 +76,24 @@ Needed options:
 
 ### Menu for touch, a rotary knob or a keyboard
 
-On the work branch `f1c200s-touch`, not tested on a board yet. `CONFIG_TOUCH_UI`
-draws the boot menu and the settings form as large buttons on the panel. The boot scripts
-stay as they are.
+On the work branch `f1c200s-touch`. `CONFIG_TOUCH_UI` draws the boot
+menu and the settings forms as large buttons on the panel. The boot
+scripts stay as they are.
+
+Tested on the board on 2026-12-25 with the touch screen and a USB
+keyboard: the boot menu, the settings with "Save", and the menu opened
+from Linux ("Reboot to recovery"). The split into two forms came a day
+later; on the board it was checked with keys over the serial console,
+and saving from each form in the sandbox. The knob was only tested in
+the sandbox; the board has none.
+The test found four faults outside the menu, fixed on the same branch:
+- the I2C controller of suniv clears its interrupt flag with a 0, not a
+  1 as the driver did, so no I2C device answered (the touch controller)
+- only the first interface of a USB device was offered to the drivers,
+  so the keyboard of a receiver with the mouse first was not found
+- a keyboard with an Apple or Keychron vendor ID got no interrupt queue
+- the USB controller was left running when Linux started, and Linux then
+  did not find the device U-Boot had used
 
 - Every page works with just previous, next and select, as a knob gives
   them. The first turn or key only shows the ring.
@@ -82,6 +103,9 @@ stay as they are.
 - **Keyboard:** on the serial console or on USB. Arrows or Tab move, Enter
   selects, Esc goes back; any other key opens the text version.
 - Without any of these, the text version runs as before.
+- A page divides its height among its rows. On 800x480 a row under
+  40 pixels falls back to the small font, so a page should have no more
+  than five rows: four settings and the "Save" row of a form.
 - `touch_extra` in the environment ("title=command") adds an entry of the
   board: here, USB flashing mode through the new `fel` command.
 

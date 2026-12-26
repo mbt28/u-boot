@@ -25,7 +25,7 @@ branches below.
 | `upstream/sunxi-musb-gadget` | Patch for mainline: sunxi MUSB gadget probe | The commit as mailed |
 | `upstream/sunxi-riscv` | For mainline: the Allwinner D1/D1s as a RISC-V target, 36 commits (26 of them Samuel Holland's) | In work, not sent |
 | `f133b-mainline` | `upstream/sunxi-riscv` plus the F133-B head unit | Rebased with its base |
-| `f1c200s-touch`, `t113-touch` | Work: boot menu for touch, a rotary knob or a keyboard | Merged into `f1c200s` and `t113` after a board test, then deleted |
+| `f1c200s-touch`, `t113-touch` | Work: boot menu for touch, a rotary knob or a keyboard | Merged into `f1c200s` and `t113` after a board test, then deleted. `f1c200s-touch` passed its test on 2026-12-25 |
 | `d1-wip` | Samuel Holland's D1 work, copied from smaeul/u-boot at 2e89b706 | Never rewritten |
 | `f133b` | `d1-wip` plus the F133-B patches | Replaced by `f133b-mainline`; kept for its debug aids |
 

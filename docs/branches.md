@@ -31,6 +31,9 @@ to them.
 **Work branches** (`f1c200s-touch`, `t113-touch`) hold a change that has
 not passed its board test. They are short-lived: after the test their
 commits go into the product branch, and the branch is deleted.
+`f1c200s-touch` passed its test on 2026-12-25 and is what the F1C200s
+board runs; it goes into `f1c200s` next. `t113-touch` has only run in
+the sandbox.
 
 **Upstream branches** (`upstream/*`) hold patch series for mainline,
 exactly as they were mailed. A new version of a series (v2, v3, ...) is
